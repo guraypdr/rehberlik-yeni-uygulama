@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import 'package:flutter/material.dart';
 
@@ -83,6 +84,7 @@ class _FieldChipEditorState extends State<FieldChipEditor> {
           children: [
             Expanded(
               child: TextFormField(
+                inputFormatters: [CapitalizeFirstInputFormatter()],
                 controller: _controller,
                 focusNode: _focusNode,
                 decoration: const InputDecoration(

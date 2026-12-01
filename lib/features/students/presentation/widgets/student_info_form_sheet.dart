@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../classes/presentation/classes_provider.dart';
 import '../../../classes/domain/school_class.dart';
@@ -568,6 +569,7 @@ class _StudentInfoSectionEditorState
     String label, {
     bool required = false,
   }) => TextFormField(
+    inputFormatters: [CapitalizeFirstInputFormatter()],
     controller: controller,
     decoration: InputDecoration(labelText: label),
     validator: required
@@ -584,6 +586,7 @@ class _StudentInfoSectionEditorState
   }) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: TextFormField(
+      inputFormatters: [CapitalizeFirstInputFormatter()],
       controller: _text[key],
       maxLines: maxLines,
       decoration: InputDecoration(
@@ -597,6 +600,7 @@ class _StudentInfoSectionEditorState
   Widget _dateField(String key, String label) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: TextFormField(
+      inputFormatters: [CapitalizeFirstInputFormatter()],
       controller: _text[key],
       readOnly: true,
       decoration: InputDecoration(

@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../core/providers/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
@@ -101,6 +102,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
           Text('Okul Adı', style: theme.textTheme.titleSmall),
           const SizedBox(height: AppSpacing.sm),
           TextFormField(
+            inputFormatters: [CapitalizeFirstInputFormatter()],
             controller: _nameController,
             autofocus: true,
             maxLength: 120,
@@ -121,6 +123,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
             children: [
               Expanded(
                 child: TextFormField(
+                  inputFormatters: [CapitalizeFirstInputFormatter()],
                   key: const Key('counselor_name'),
                   controller: _counselorNameController,
                   maxLength: 80,
@@ -136,6 +139,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: TextFormField(
+                  inputFormatters: [CapitalizeFirstInputFormatter()],
                   key: const Key('counselor_surname'),
                   controller: _counselorSurnameController,
                   maxLength: 80,

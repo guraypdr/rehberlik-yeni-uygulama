@@ -137,26 +137,6 @@ class _BepUnitSectionState extends ConsumerState<BepUnitSection> {
             ],
             onChanged: (value) => setState(() => _counselorId = value),
           ),
-          // Sınıf rehber öğretmeni bilgisi: seçilmeye kapalı, yalnızca bilgi.
-          if (homeroom != null)
-            Padding(
-              key: const Key('bep_unit_class_teacher_info'),
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Row(
-                children: [
-                  const Icon(Icons.school_outlined, size: 18),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      'Sınıf Rehber Öğretmeni: ${homeroom.fullName}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           const SizedBox(height: AppSpacing.sm),
           DropdownButtonFormField<String>(
             key: const Key('bep_unit_parent'),
@@ -186,10 +166,19 @@ class _BepUnitSectionState extends ConsumerState<BepUnitSection> {
               ),
             ),
           const SizedBox(height: AppSpacing.md),
-          Text('Otomatik Eklenen Üyeler', style: textTheme.labelMedium),
+          Text('Ders Öğretmenleri', style: textTheme.labelMedium),
           const SizedBox(height: AppSpacing.xs),
-          // Öğrencinin dersine giren öğretmenler otomatik birim üyesidir;
-          // sınıf rehber öğretmeni zaten eklenmiş olanı tekrarlamaz.
+          // Sınıf rehber öğretmeni en üstte, seçilmeye kapalı bilgi olarak
+          // gösterilir; ders öğretmenleri otomatik birim üyesidir ve tekrar
+          // etmez. Tutanakta sınıf rehberi yalnızca rehber ünvanıyla imza atar.
+          if (homeroom != null)
+            ListTile(
+              key: const Key('bep_unit_class_teacher_info'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.school_outlined, size: 18),
+              title: Text('${homeroom.fullName} · Sınıf Rehber Öğretmeni'),
+            ),
           for (final teacher in subjectTeachers.where(
             (item) => homeroom == null || item.id != homeroom.id,
           ))
@@ -199,7 +188,7 @@ class _BepUnitSectionState extends ConsumerState<BepUnitSection> {
               leading: const Icon(Icons.person_outline, size: 18),
               title: Text('${teacher.fullName} · Ders Öğretmeni'),
             ),
-          if (subjectTeachers.isEmpty)
+          if (homeroom == null && subjectTeachers.isEmpty)
             Text(
               'Ders öğretmeni bilgisi bulunmuyor.',
               style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),

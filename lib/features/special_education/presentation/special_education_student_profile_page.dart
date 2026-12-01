@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -795,6 +796,7 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
+                  inputFormatters: [CapitalizeFirstInputFormatter()],
                   key: const Key('measures_text_field'),
                   controller: _controller,
                   maxLines: 6,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/layout/app_top_bar.dart';
@@ -280,6 +281,7 @@ class _StudentProfileSearchState extends ConsumerState<_StudentProfileSearch> {
   @override
   Widget build(BuildContext context) {
     return TextField(
+      inputFormatters: [CapitalizeFirstInputFormatter()],
       key: const Key('student_profile_search'),
       controller: _controller,
       textInputAction: TextInputAction.search,

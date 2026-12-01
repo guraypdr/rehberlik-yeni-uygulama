@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,7 @@ class _TodoComposerState extends ConsumerState<TodoComposer> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final field = TextField(
+          inputFormatters: [CapitalizeFirstInputFormatter()],
           key: const Key('todo_input'),
           controller: _textController,
           focusNode: _focusNode,

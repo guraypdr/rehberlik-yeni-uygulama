@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../domain/grade_level.dart';
 import '../../domain/school_class.dart';
@@ -83,6 +84,7 @@ class _ClassEditDialogState extends State<ClassEditDialog> {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              inputFormatters: [CapitalizeFirstInputFormatter()],
               key: const Key('edit_class_branch_input'),
               controller: _branchController,
               textCapitalization: TextCapitalization.characters,

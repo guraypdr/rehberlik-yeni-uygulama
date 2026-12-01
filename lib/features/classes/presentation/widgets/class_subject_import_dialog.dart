@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../teachers/domain/teacher.dart';
@@ -115,6 +116,7 @@ class _ClassSubjectImportDialogState
             ),
             const SizedBox(height: AppSpacing.md),
             TextField(
+              inputFormatters: [CapitalizeFirstInputFormatter()],
               key: const Key('class_subject_import_input'),
               controller: _textController,
               minLines: 3,

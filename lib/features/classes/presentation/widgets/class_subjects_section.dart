@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -306,6 +307,7 @@ class _ClassSubjectDialogState extends State<_ClassSubjectDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
+              inputFormatters: [CapitalizeFirstInputFormatter()],
               key: const Key('class_subject_name_input'),
               controller: _subjectController,
               autofocus: true,
@@ -317,6 +319,7 @@ class _ClassSubjectDialogState extends State<_ClassSubjectDialog> {
             ),
             const SizedBox(height: AppSpacing.md),
             TextFormField(
+              inputFormatters: [CapitalizeFirstInputFormatter()],
               key: const Key('class_subject_hours_input'),
               controller: _hoursController,
               keyboardType: TextInputType.number,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,9 +57,9 @@ class _TeacherComposerState extends ConsumerState<TeacherComposer> {
       _phoneController.clear();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Öğretmen eklenemedi: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Öğretmen eklenemedi: $error')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -91,9 +92,8 @@ class _TeacherComposerState extends ConsumerState<TeacherComposer> {
               : 1;
           final fieldWidth = columns == 1
               ? constraints.maxWidth
-              : (constraints.maxWidth -
-                    AppSpacing.md * (columns - 1)) /
-                  columns;
+              : (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
+                    columns;
 
           return Wrap(
             spacing: AppSpacing.md,
@@ -154,9 +154,7 @@ class _TeacherComposerState extends ConsumerState<TeacherComposer> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Ekle'),
@@ -193,6 +191,9 @@ class _TeacherComposerState extends ConsumerState<TeacherComposer> {
   }) => SizedBox(
     width: width,
     child: TextFormField(
+      inputFormatters: keyboardType == TextInputType.emailAddress
+          ? null
+          : [CapitalizeFirstInputFormatter()],
       key: key,
       controller: controller,
       textInputAction: TextInputAction.next,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -265,6 +266,7 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
+            inputFormatters: [CapitalizeFirstInputFormatter()],
             key: const Key('school_staff_name'),
             controller: _nameController,
             autofocus: true,
@@ -273,6 +275,7 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
           ),
           const SizedBox(height: AppSpacing.md),
           TextField(
+            inputFormatters: [CapitalizeFirstInputFormatter()],
             key: const Key('school_staff_surname'),
             controller: _surnameController,
             textCapitalization: TextCapitalization.words,

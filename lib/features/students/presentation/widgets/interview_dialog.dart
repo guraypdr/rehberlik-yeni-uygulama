@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../students_provider.dart';
@@ -23,10 +24,8 @@ class InterviewDialog extends ConsumerStatefulWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => InterviewDialog(
-        studentId: studentId,
-        studentName: studentName,
-      ),
+      builder: (_) =>
+          InterviewDialog(studentId: studentId, studentName: studentName),
     );
   }
 
@@ -66,8 +65,11 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
               color: cs.primaryContainer,
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            child: Icon(Icons.record_voice_over_outlined,
-                color: cs.primary, size: 20),
+            child: Icon(
+              Icons.record_voice_over_outlined,
+              color: cs.primary,
+              size: 20,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -75,7 +77,10 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Yeni Görüşme Kaydı', style: TextStyle(fontSize: 16)),
+                const Text(
+                  'Yeni Görüşme Kaydı',
+                  style: TextStyle(fontSize: 16),
+                ),
                 Text(
                   widget.studentName,
                   style: t.bodySmall?.copyWith(color: AppColors.textMuted),
@@ -134,7 +139,10 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
                         child: InputDecorator(
                           decoration: const InputDecoration(
                             labelText: 'Görüşme Tarihi',
-                            prefixIcon: Icon(Icons.calendar_today_outlined, size: 16),
+                            prefixIcon: Icon(
+                              Icons.calendar_today_outlined,
+                              size: 16,
+                            ),
                           ),
                           child: Text(
                             '${_date.day.toString().padLeft(2, '0')}.${_date.month.toString().padLeft(2, '0')}.${_date.year}',
@@ -146,6 +154,7 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
                     Expanded(
                       flex: 6,
                       child: TextFormField(
+                        inputFormatters: [CapitalizeFirstInputFormatter()],
                         controller: _subjectCtrl,
                         decoration: const InputDecoration(
                           labelText: 'Görüşme Konusu *',
@@ -163,6 +172,7 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
 
                 // Görüşme Notları
                 TextFormField(
+                  inputFormatters: [CapitalizeFirstInputFormatter()],
                   controller: _notesCtrl,
                   maxLines: 4,
                   decoration: const InputDecoration(
@@ -179,11 +189,13 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
 
                 // Alınan Kararlar / Takip Planı
                 TextFormField(
+                  inputFormatters: [CapitalizeFirstInputFormatter()],
                   controller: _actionPlanCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'Alınan Kararlar / Takip Planı (Opsiyonel)',
-                    hintText: 'Sonraki görüşme tarihi, yönlendirme veya takip adımları...',
+                    hintText:
+                        'Sonraki görüşme tarihi, yönlendirme veya takip adımları...',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -203,7 +215,10 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
               ? const SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.save_outlined, size: 16),
           label: const Text('Görüşmeyi Kaydet'),
@@ -258,4 +273,3 @@ class _InterviewDialogState extends ConsumerState<InterviewDialog> {
     }
   }
 }
-

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../classes_provider.dart';
@@ -87,6 +88,7 @@ class _ClassComposerState extends ConsumerState<ClassComposer> {
         );
 
         final branchField = TextField(
+          inputFormatters: [CapitalizeFirstInputFormatter()],
           key: const Key('class_branch_input'),
           controller: _branchController,
           textInputAction: TextInputAction.done,

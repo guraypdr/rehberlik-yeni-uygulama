@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../features/classes/presentation/classes_provider.dart';
@@ -135,6 +136,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
                     Expanded(
                       flex: 5,
                       child: TextField(
+                        inputFormatters: [CapitalizeFirstInputFormatter()],
                         controller: _searchCtrl,
                         decoration: InputDecoration(
                           hintText: 'Ad, soyad veya öğrenci no ile ara...',

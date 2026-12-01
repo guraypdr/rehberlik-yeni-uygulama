@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/student.dart';
@@ -155,6 +156,7 @@ class _StudentImportDialogState extends ConsumerState<StudentImportDialog> {
             ),
             const SizedBox(height: AppSpacing.md),
             TextField(
+              inputFormatters: [CapitalizeFirstInputFormatter()],
               controller: _textCtrl,
               maxLines: 4,
               decoration: InputDecoration(

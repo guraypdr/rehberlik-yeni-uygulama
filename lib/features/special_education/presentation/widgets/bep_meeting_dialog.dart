@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../students/domain/student.dart';
@@ -638,6 +639,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           ),
           const SizedBox(height: AppSpacing.sm),
           TextField(
+            inputFormatters: [CapitalizeFirstInputFormatter()],
             key: Key('bep_decision_field_$index'),
             controller: ctrl,
             maxLines: 3,
@@ -732,6 +734,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     children: [
       Expanded(
         child: TextField(
+          inputFormatters: [CapitalizeFirstInputFormatter()],
           key: key,
           controller: controller,
           textInputAction: TextInputAction.done,

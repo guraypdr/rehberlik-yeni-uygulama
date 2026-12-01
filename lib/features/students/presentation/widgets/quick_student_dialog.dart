@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../classes/presentation/classes_provider.dart';
@@ -358,6 +359,9 @@ class _QuickStudentDialogState extends ConsumerState<QuickStudentDialog> {
                           children: [
                             Expanded(
                               child: TextFormField(
+                                inputFormatters: [
+                                  CapitalizeFirstInputFormatter(),
+                                ],
                                 controller: _nameCtrl,
                                 autofocus: true,
                                 decoration: const InputDecoration(
@@ -378,6 +382,9 @@ class _QuickStudentDialogState extends ConsumerState<QuickStudentDialog> {
                             const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: TextFormField(
+                                inputFormatters: [
+                                  CapitalizeFirstInputFormatter(),
+                                ],
                                 controller: _surnameCtrl,
                                 decoration: const InputDecoration(
                                   labelText: 'Soyadı *',
@@ -406,6 +413,9 @@ class _QuickStudentDialogState extends ConsumerState<QuickStudentDialog> {
                             Expanded(
                               flex: 5,
                               child: TextFormField(
+                                inputFormatters: [
+                                  CapitalizeFirstInputFormatter(),
+                                ],
                                 controller: _numberCtrl,
                                 decoration: const InputDecoration(
                                   labelText: 'Öğrenci No *',
