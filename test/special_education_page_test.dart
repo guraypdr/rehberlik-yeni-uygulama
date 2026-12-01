@@ -559,6 +559,8 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
     List<String> absentUnitMembers = const [],
+    String? nextMeetingDate,
+    List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
   }) async {
     this.studentId = studentId;
     this.teacherIds = teacherIds;
@@ -599,6 +601,8 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
     List<String> absentUnitMembers = const [],
+    String? nextMeetingDate,
+    List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
   }) async {
     updatedMeetingId = meetingId;
     this.studentId = studentId;
@@ -668,4 +672,3 @@ Future<void> _scrollToDialog(
   );
   await tester.pumpAndSettle();
 }
-

@@ -77,6 +77,8 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   /// Key: gündem maddesi metni, Value: o madde için TextEditingController.
   final Map<String, TextEditingController> _decisionControllers = {};
   final TextEditingController _agendaController = TextEditingController();
+  DateTime? _nextMeetingDate;
+  final List<BepFamilyNotificationPlan> _familyPlans = [];
   int _step = 0;
   bool _saving = false;
 
@@ -182,6 +184,8 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
         controller.text = decision;
       }
       _meetingDate = DateTime.tryParse(meeting.meetingDate) ?? DateTime.now();
+      _nextMeetingDate = DateTime.tryParse(meeting.nextMeetingDate ?? '');
+      _familyPlans.addAll(meeting.familyNotificationPlans);
     } else {
       _studentId = widget.initialStudentId ?? widget.students.firstOrNull?.id;
     }
@@ -665,6 +669,160 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
                 embedded: true,
               ),
             ),
+          if (agendaItem == bepNextMeetingAgendaItem)
+            _nextMeetingDateField(index),
+          if (agendaItem == bepFamilyNotificationAgendaItem)
+            _familyNotificationTable(index),
+        ],
+      ),
+    );
+  }
+
+  /// Bir sonraki BEP toplantısı tarihini seçen alan.
+  Widget _nextMeetingDateField(int index) {
+    final value = _nextMeetingDate;
+    return Padding(
+      key: Key('bep_next_meeting_date_field_$index'),
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: InkWell(
+        onTap: () async {
+          final selected = await showDatePicker(
+            context: context,
+            initialDate: value ?? DateTime.now().add(const Duration(days: 30)),
+            firstDate: DateTime(2000),
+            lastDate: DateTime(2100),
+            helpText: 'Bir sonraki BEP toplantısı tarihi',
+          );
+          if (selected != null) setState(() => _nextMeetingDate = selected);
+        },
+        child: InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'Bir sonraki toplantı tarihi',
+            border: OutlineInputBorder(),
+            suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+          ),
+          child: Text(
+            value == null ? 'Tarih seçin' : _formatDate(value),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Aile bilgilendirme sürecinin sıklık/yöntem dinamik tablosu.
+  Widget _familyNotificationTable(int index) {
+    return Padding(
+      key: Key('bep_family_notification_table_$index'),
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Aile bilgilendirme planı',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Table(
+            border: TableBorder.all(color: Theme.of(context).dividerColor),
+            columnWidths: const {
+              0: FlexColumnWidth(2),
+              1: FlexColumnWidth(2),
+              2: IntrinsicColumnWidth(),
+            },
+            children: [
+              const TableRow(
+                decoration: BoxDecoration(color: Color(0xFFF1F5F9)),
+                children: [
+                  Padding(padding: EdgeInsets.all(8), child: Text('Sıklık')),
+                  Padding(padding: EdgeInsets.all(8), child: Text('Yol')),
+                  SizedBox(),
+                ],
+              ),
+              for (var row = 0; row < _familyPlans.length; row++)
+                TableRow(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: DropdownButtonFormField<BepNotificationFrequency>(
+                        key: Key('bep_family_freq_$row'),
+                        initialValue: _familyPlans[row].frequency,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                        items: [
+                          for (final item in BepNotificationFrequency.values)
+                            DropdownMenuItem(
+                              value: item,
+                              child: Text(item.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _familyPlans[row] = BepFamilyNotificationPlan(
+                              frequency: value,
+                              method: _familyPlans[row].method,
+                            );
+                          });
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: DropdownButtonFormField<BepNotificationMethod>(
+                        key: Key('bep_family_method_$row'),
+                        initialValue: _familyPlans[row].method,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                        items: [
+                          for (final item in BepNotificationMethod.values)
+                            DropdownMenuItem(
+                              value: item,
+                              child: Text(item.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _familyPlans[row] = BepFamilyNotificationPlan(
+                              frequency: _familyPlans[row].frequency,
+                              method: value,
+                            );
+                          });
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      key: Key('bep_family_remove_$row'),
+                      icon: const Icon(Icons.remove_circle_outline, size: 18),
+                      onPressed: () =>
+                          setState(() => _familyPlans.removeAt(row)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('bep_family_add_row'),
+              onPressed: () => setState(
+                () => _familyPlans.add(
+                  const BepFamilyNotificationPlan(
+                    frequency: BepNotificationFrequency.monthly,
+                    method: BepNotificationMethod.faceToFace,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Satır ekle'),
+            ),
+          ),
         ],
       ),
     );
@@ -751,6 +909,10 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           parentAttendees: parentAttendees,
           staffAttendees: staffAttendees,
           absentUnitMembers: absentUnitMembers,
+          nextMeetingDate: _nextMeetingDate == null
+              ? null
+              : _formatIso(_nextMeetingDate!),
+          familyNotificationPlans: List.of(_familyPlans),
         );
       } else {
         await notifier.updateMeeting(
@@ -763,6 +925,10 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           parentAttendees: parentAttendees,
           staffAttendees: staffAttendees,
           absentUnitMembers: absentUnitMembers,
+          nextMeetingDate: _nextMeetingDate == null
+              ? null
+              : _formatIso(_nextMeetingDate!),
+          familyNotificationPlans: List.of(_familyPlans),
         );
       }
       if (mounted) Navigator.of(context).pop();

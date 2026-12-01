@@ -345,4 +345,74 @@ void main() {
     expect(find.text(bepMeasuresIntroText), findsNothing);
     expect(find.text('• Ön sırada oturtulması'), findsNothing);
   });
+
+  test('aile bilgilendirme plani ve sonraki toplanti modeli', () {
+    const plan = BepFamilyNotificationPlan(
+      frequency: BepNotificationFrequency.quarterly,
+      method: BepNotificationMethod.online,
+    );
+    expect(plan.frequency.label, '3 Aylık');
+    expect(plan.method.label, 'Çevrimiçi Toplantı');
+    expect(plan.toJson(), {'frequency': 'quarterly', 'method': 'online'});
+    final restored = BepFamilyNotificationPlan.fromJson(plan.toJson());
+    expect(restored.frequency, BepNotificationFrequency.quarterly);
+    expect(restored.method, BepNotificationMethod.online);
+  });
+
+  testWidgets(
+    'sonraki toplanti ve aile bilgilendirme alanlari gundem altinda',
+    (tester) async {
+      final nextIndex = bepMeetingAgendaItems.indexOf(bepNextMeetingAgendaItem);
+      final familyIndex = bepMeetingAgendaItems.indexOf(
+        bepFamilyNotificationAgendaItem,
+      );
+      final meeting = BepMeeting(
+        id: 1,
+        studentId: 1,
+        studentName: 'Ayse Kaya',
+        studentBirthDate: '2010-01-02',
+        studentNumber: '101',
+        className: '9/A',
+        studentGender: 'Kiz',
+        meetingDate: '2026-11-11',
+        agendaItems: bepMeetingAgendaItems,
+        decisions: const [],
+        teacherIds: const [5],
+        teacherNames: const ['Zeynep Ari'],
+        createdAt: '2026-11-11',
+        nextMeetingDate: '2026-12-15',
+        familyNotificationPlans: const [
+          BepFamilyNotificationPlan(
+            frequency: BepNotificationFrequency.monthly,
+            method: BepNotificationMethod.phone,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(null)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: BepMeetingAgendaView(meeting: meeting, measures: ''),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('bep_agenda_next_meeting_date')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('bep_agenda_family_notification')),
+        findsOneWidget,
+      );
+      expect(nextIndex, isNonNegative);
+      expect(familyIndex, isNonNegative);
+    },
+  );
 }

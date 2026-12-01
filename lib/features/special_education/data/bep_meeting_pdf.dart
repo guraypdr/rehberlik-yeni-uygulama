@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -205,6 +205,15 @@ class BepMeetingPdf {
                   else
                     _subjectDecisionNote(decision.emptyText),
                 ],
+              if (meeting.agendaItems[i] == bepNextMeetingAgendaItem &&
+                  (meeting.nextMeetingDate?.trim().isNotEmpty ?? false))
+                _subjectDecisionNote(
+                  'Bir sonraki toplantı tarihi: '
+                  '${_formatDate(meeting.nextMeetingDate)}',
+                ),
+              if (meeting.agendaItems[i] == bepFamilyNotificationAgendaItem &&
+                  meeting.familyNotificationPlans.isNotEmpty)
+                _familyNotificationTable(meeting.familyNotificationPlans),
             ],
           pw.SizedBox(height: 20),
           _sectionTitle('KATILIMCILAR VE İMZALAR'),
@@ -340,6 +349,42 @@ class BepMeetingPdf {
       ],
     ),
   );
+
+  /// Aile bilgilendirme planı (sıklık / yol) tablosu.
+  static pw.Widget _familyNotificationTable(
+    List<BepFamilyNotificationPlan> plans,
+  ) {
+    pw.Widget cell(String text, {bool bold = false}) => pw.Padding(
+      padding: const pw.EdgeInsets.all(5),
+      child: pw.Text(
+        text,
+        style: pw.TextStyle(
+          fontSize: 8.5,
+          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        ),
+      ),
+    );
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(left: 26, bottom: 8),
+      child: pw.Table(
+        border: pw.TableBorder.all(color: PdfColors.grey600, width: 0.5),
+        columnWidths: const {
+          0: pw.FlexColumnWidth(1),
+          1: pw.FlexColumnWidth(1),
+        },
+        children: [
+          pw.TableRow(
+            decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            children: [cell('Sıklık', bold: true), cell('Yol', bold: true)],
+          ),
+          for (final plan in plans)
+            pw.TableRow(
+              children: [cell(plan.frequency.label), cell(plan.method.label)],
+            ),
+        ],
+      ),
+    );
+  }
 
   /// Ders bulunmadığında kararın altına yazılan açıklama.
   static pw.Widget _subjectDecisionNote(String text) => pw.Padding(

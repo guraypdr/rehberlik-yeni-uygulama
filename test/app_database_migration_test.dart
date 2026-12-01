@@ -429,4 +429,39 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
+  test(
+    'v24 sonraki toplanti ve aile bilgilendirme sutunlarini ekler',
+    () async {
+      final directory = await Directory.systemTemp.createTemp();
+      final path = p.join(directory.path, 'v24_migration.db');
+
+      final legacyDatabase = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 23,
+          onCreate: (db, version) async {
+            await db.execute('CREATE TABLE students (id INTEGER PRIMARY KEY)');
+            await db.execute(
+              'CREATE TABLE bep_meetings (id INTEGER PRIMARY KEY, '
+              'student_id INTEGER, absent_unit_members TEXT)',
+            );
+          },
+        ),
+      );
+      await legacyDatabase.close();
+
+      final database = await AppDatabase.open(path);
+      try {
+        final columns = (await database.db.rawQuery(
+          'PRAGMA table_info(bep_meetings)',
+        )).map((row) => row['name']).toSet();
+        expect(columns, contains('next_meeting_date'));
+        expect(columns, contains('family_notification_plans'));
+      } finally {
+        await database.close();
+        await directory.delete(recursive: true);
+      }
+    },
+  );
 }

@@ -1,3 +1,7 @@
+import 'bep_family_notification_plan.dart';
+
+export 'bep_family_notification_plan.dart';
+
 class BepMeeting {
   const BepMeeting({
     required this.id,
@@ -16,6 +20,8 @@ class BepMeeting {
     this.parentAttendees = const [],
     this.staffAttendees = const [],
     this.absentUnitMembers = const [],
+    this.nextMeetingDate,
+    this.familyNotificationPlans = const [],
   });
 
   final int id;
@@ -39,6 +45,13 @@ class BepMeeting {
 
   /// Katılmayan BEP birimi üyeleri: 'Ad Soyad (Raporlu)' biçiminde.
   final List<String> absentUnitMembers;
+
+  /// Bir sonraki BEP toplantısı için belirlenen tarih (ISO). Gündemde ilgili
+  /// madde varsa ve tarih seçilmişse dolu.
+  final String? nextMeetingDate;
+
+  /// Öğrencinin gelişimi ile ilgili aile bilgilendirme süreci planı.
+  final List<BepFamilyNotificationPlan> familyNotificationPlans;
   final String createdAt;
 }
 
@@ -49,6 +62,10 @@ const String bepMeasuresAgendaItem =
 const String bepSubjectNeedsAgendaItem =
     'Destek eğitim ihtiyaçlarının değerlendirilmesi';
 const String bepRollCallAgendaItem = 'Açılış ve Yoklama';
+const String bepNextMeetingAgendaItem =
+    'Bir sonraki toplantı tarihinin belirlenmesi';
+const String bepFamilyNotificationAgendaItem =
+    'Öğrencinin gelişimi ile ilgili aile bilgilendirme sürecinin planlanması';
 
 const bepMeetingAgendaItems = <String>[
   'Açılış ve Yoklama',

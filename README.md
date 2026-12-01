@@ -1,4 +1,4 @@
-# Rehberlik
+﻿# Rehberlik
 
 Rehberlik ve psikolojik danışmanlık iş takip uygulaması (Windows masaüstü).
 Her okul/kurulum veritabanı tek bir `.rdb` dosyasında tutulur; uygulama açılırken
@@ -50,7 +50,15 @@ dan öğrenci velisi açılır listeden seçilir.
 Birim üyeleri **BEP toplantısı ekleme** diyaloğundaki katılımcılara varsayılan
 olarak katılmış durumda eklenir. Katılmayan üyeler işaretlenip nedeni
 (Raporlu / İzinli) seçildiğinde tutanakta açıklama yazılır ve ilgili kişi imza
-tablosundan çıkarılır. Tutanak sonundaki imza tablosu **Ad Soyad / Ünvanı /
+tablosundan çıkarılır.
+
+"Bir sonraki toplantı tarihinin belirlenmesi" gündemi varsa bir sonraki BEP
+toplantısı için tarih seçilir. "Öğrencinin gelişimi ile ilgili aile
+bilgilendirme sürecinin planlanması" gündemi için sıklık (Aylık / 3 Aylık /
+Dönemlik) ve yol (Yüz Yüze / Telefonla / Çevrimiçi Toplantı) içeren dinamik
+aile bilgilendirme tablosu kullanılır.
+
+Tutanak sonundaki imza tablosu **Ad Soyad / Ünvanı /
 İmza** sütunlarından oluşur; sıralama birim başkanı, veli, sınıf rehber
 öğretmeni, psikolojik danışman ve ders öğretmenleri şeklindedir.
 

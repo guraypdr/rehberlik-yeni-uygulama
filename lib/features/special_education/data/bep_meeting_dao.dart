@@ -24,6 +24,8 @@ class BepMeetingDao {
         m.parent_attendees,
         m.staff_attendees,
         m.absent_unit_members,
+        m.next_meeting_date,
+        m.family_notification_plans,
         m.created_at,
         COALESCE(
           GROUP_CONCAT(t.name || ' ' || t.surname, '|||'),
@@ -52,6 +54,8 @@ class BepMeetingDao {
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
     List<String> absentUnitMembers = const [],
+    String? nextMeetingDate,
+    List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -69,6 +73,10 @@ class BepMeetingDao {
         'parent_attendees': jsonEncode(parentAttendees),
         'staff_attendees': jsonEncode(staffAttendees),
         'absent_unit_members': jsonEncode(absentUnitMembers),
+        'next_meeting_date': nextMeetingDate,
+        'family_notification_plans': jsonEncode(
+          familyNotificationPlans.map((p) => p.toJson()).toList(),
+        ),
         'created_at': DateTime.now().toIso8601String(),
       });
       final batch = txn.batch();
@@ -92,6 +100,8 @@ class BepMeetingDao {
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
     List<String> absentUnitMembers = const [],
+    String? nextMeetingDate,
+    List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -111,6 +121,10 @@ class BepMeetingDao {
           'parent_attendees': jsonEncode(parentAttendees),
           'staff_attendees': jsonEncode(staffAttendees),
           'absent_unit_members': jsonEncode(absentUnitMembers),
+          'next_meeting_date': nextMeetingDate,
+          'family_notification_plans': jsonEncode(
+            familyNotificationPlans.map((p) => p.toJson()).toList(),
+          ),
         },
         where: 'id = ?',
         whereArgs: [meetingId],
@@ -177,7 +191,33 @@ class BepMeetingDao {
       parentAttendees: parentAttendees.cast<String>(),
       staffAttendees: staffAttendees.cast<String>(),
       absentUnitMembers: absentUnitMembers.cast<String>(),
+      nextMeetingDate: _parseNullableText(row['next_meeting_date']),
+      familyNotificationPlans: _parsePlans(row['family_notification_plans']),
       createdAt: row['created_at']! as String,
     );
+  }
+
+  static String? _parseNullableText(Object? value) {
+    final text = (value as String?)?.trim();
+    return (text == null || text.isEmpty) ? null : text;
+  }
+
+  static List<BepFamilyNotificationPlan> _parsePlans(Object? value) {
+    if (value == null) return const [];
+    final raw = (value as String).trim();
+    if (raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .whereType<Map>()
+          .map(
+            (item) => BepFamilyNotificationPlan.fromJson(
+              item.cast<String, Object?>(),
+            ),
+          )
+          .toList();
+    } on FormatException {
+      return const [];
+    }
   }
 }

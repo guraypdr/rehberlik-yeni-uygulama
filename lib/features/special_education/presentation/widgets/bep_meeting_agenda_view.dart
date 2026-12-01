@@ -127,6 +127,35 @@ class BepMeetingAgendaView extends ConsumerWidget {
                             ],
                           ),
                   ),
+                if (meeting.agendaItems[index] == bepNextMeetingAgendaItem &&
+                    (meeting.nextMeetingDate?.trim().isNotEmpty ?? false))
+                  Padding(
+                    key: const Key('bep_agenda_next_meeting_date'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      'Bir sonraki toplantı tarihi: '
+                      '${_formatDateText(meeting.nextMeetingDate)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                if (meeting.agendaItems[index] ==
+                        bepFamilyNotificationAgendaItem &&
+                    meeting.familyNotificationPlans.isNotEmpty)
+                  Padding(
+                    key: const Key('bep_agenda_family_notification'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.sm,
+                    ),
+                    child: _FamilyPlanTable(
+                      plans: meeting.familyNotificationPlans,
+                    ),
+                  ),
                 if (meeting.agendaItems[index] == bepSubjectNeedsAgendaItem &&
                     needs.isNotEmpty)
                   Padding(
@@ -142,6 +171,48 @@ class BepMeetingAgendaView extends ConsumerWidget {
                   ),
               ],
             ),
+          ),
+      ],
+    );
+  }
+}
+
+String _formatDateText(String? value) {
+  if (value == null || value.isEmpty) return '-';
+  final date = DateTime.tryParse(value);
+  if (date == null) return value;
+  return '${date.day.toString().padLeft(2, '0')}.'
+      '${date.month.toString().padLeft(2, '0')}.${date.year}';
+}
+
+class _FamilyPlanTable extends StatelessWidget {
+  const _FamilyPlanTable({required this.plans});
+
+  final List<BepFamilyNotificationPlan> plans;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    Widget cell(String text, {bool bold = false}) => Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(
+        text,
+        style: textTheme.bodySmall?.copyWith(
+          fontWeight: bold ? FontWeight.w600 : FontWeight.normal,
+        ),
+      ),
+    );
+    return Table(
+      border: TableBorder.all(color: Theme.of(context).dividerColor),
+      columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
+      children: [
+        TableRow(
+          decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+          children: [cell('Sıklık', bold: true), cell('Yol', bold: true)],
+        ),
+        for (final plan in plans)
+          TableRow(
+            children: [cell(plan.frequency.label), cell(plan.method.label)],
           ),
       ],
     );
