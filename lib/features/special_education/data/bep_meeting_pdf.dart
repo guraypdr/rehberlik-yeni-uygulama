@@ -507,6 +507,8 @@ class BepMeetingPdf {
     );
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey500, width: 0.5),
+      // İsimler ve ünvanlar hücrede dikeyde ortalanır.
+      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       columnWidths: const {
         0: pw.FlexColumnWidth(2.4),
         1: pw.FlexColumnWidth(2.4),
@@ -521,17 +523,21 @@ class BepMeetingPdf {
           pw.TableRow(
             children: [
               _signatureCell(participant),
-              pw.Padding(
+              pw.Container(
                 padding: const pw.EdgeInsets.all(8),
+                alignment: pw.Alignment.centerLeft,
                 child: pw.Text(
                   participant.title,
                   style: const pw.TextStyle(fontSize: 8.5),
                 ),
               ),
-              pw.Padding(
+              // İmza çizgisi hücrenin alt ortasında.
+              pw.Container(
                 padding: const pw.EdgeInsets.all(8),
+                alignment: pw.Alignment.bottomCenter,
                 child: pw.Text(
                   '____________________',
+                  textAlign: pw.TextAlign.center,
                   style: const pw.TextStyle(fontSize: 8.5),
                 ),
               ),
@@ -543,8 +549,9 @@ class BepMeetingPdf {
 
   static pw.Widget _signatureCell(BepAttendeeSignature attendee) =>
       pw.Container(
-        height: 40,
+        height: 44,
         padding: const pw.EdgeInsets.all(8),
+        alignment: pw.Alignment.centerLeft,
         child: pw.Text(
           attendee.name.isEmpty ? 'Katılımcı Adı Soyadı:' : attendee.name,
           style: const pw.TextStyle(fontSize: 8.5),
