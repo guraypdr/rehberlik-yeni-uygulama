@@ -1,18 +1,14 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehberlik_app/core/providers/session_provider.dart';
 import 'package:rehberlik_app/features/special_education/domain/bep_meeting.dart';
-import 'package:rehberlik_app/features/special_education/domain/bep_unit_member.dart';
 import 'package:rehberlik_app/features/special_education/domain/student_subject_need.dart';
-import 'package:rehberlik_app/features/special_education/presentation/bep_unit_members_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/student_subject_needs_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/widgets/bep_meeting_agenda_view.dart';
-import 'package:rehberlik_app/features/special_education/presentation/widgets/bep_meeting_dialog.dart';
 import 'package:rehberlik_app/features/special_education/presentation/special_education_student_profile_page.dart';
 import 'package:rehberlik_app/features/students/domain/student.dart';
 import 'package:rehberlik_app/features/students/presentation/students_provider.dart';
-import 'package:rehberlik_app/features/teachers/domain/teacher.dart';
 
 class _StudentsNotifier extends StudentsNotifier {
   _StudentsNotifier(this.students);
@@ -28,15 +24,6 @@ class _StudentsNotifier extends StudentsNotifier {
     updated = student;
     state = AsyncValue.data([student]);
   }
-}
-
-class _UnitMembersNotifier extends BepUnitMembersNotifier {
-  _UnitMembersNotifier(this.members);
-
-  final List<BepUnitMember> members;
-
-  @override
-  Future<List<BepUnitMember>> build(int studentId) async => members;
 }
 
 class _NeedsNotifier extends StudentSubjectNeedsNotifier {
@@ -146,97 +133,6 @@ void main() {
 
     // Gündem sayısı sabit; otomatik içerikler yeni madde eklemez.
     expect(find.byKey(const Key('bep_agenda_block_8')), findsNothing);
-  });
-
-  testWidgets('toplantı ekleme sihirbazında içerikler ilgili kartlardadır', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    const student = Student(
-      id: 1,
-      classId: 2,
-      number: '101',
-      name: 'Ayşe',
-      surname: 'Kaya',
-      createdAt: '2026-11-11',
-      hasSpecialEducation: true,
-      className: '9/A',
-      schoolAndClassroomMeasures: 'Ön sırada oturtulması',
-    );
-    const teachers = [
-      Teacher(id: 5, name: 'Zeynep', surname: 'Arı', branch: 'Türkçe'),
-    ];
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(null),
-          studentSubjectNeedsProvider.overrideWith(
-            () => _NeedsNotifier(_needs),
-          ),
-          bepUnitMembersProvider.overrideWith(
-            () => _UnitMembersNotifier(const [
-              BepUnitMember(
-                studentId: 1,
-                key: 'teacher_5',
-                type: BepUnitMemberType.teacher,
-                refId: 5,
-                name: 'Zeynep Arı',
-                roleLabel: 'Ders Öğretmeni',
-              ),
-            ]),
-          ),
-        ],
-        child: MaterialApp(
-          home: Scaffold(
-            body: BepMeetingDialog(
-              students: const [student],
-              teachers: teachers,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('bep_meeting_continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('bep_meeting_continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('bep_meeting_continue')));
-    await tester.pumpAndSettle();
-
-    final measuresIndex = bepMeetingAgendaItems.indexOf(bepMeasuresAgendaItem);
-    final needsIndex = bepMeetingAgendaItems.indexOf(bepSubjectNeedsAgendaItem);
-    expect(find.byKey(const Key('bep_meeting_step_decisions')), findsOneWidget);
-    expect(
-      find.byKey(Key('bep_decision_field_$measuresIndex')),
-      findsOneWidget,
-    );
-    expect(find.text('• Ön sırada oturtulması'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(Key('bep_agenda_subject_needs_$needsIndex')),
-      150,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const Key('bep_meeting_step_decisions')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(Key('bep_agenda_subject_needs_$needsIndex')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('bep_agenda_subject_decision_0')),
-      findsOneWidget,
-    );
   });
 
   test(

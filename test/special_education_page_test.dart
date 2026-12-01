@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehberlik_app/core/providers/session_provider.dart';
@@ -663,12 +663,7 @@ Future<void> _scrollToDialog(
   await tester.scrollUntilVisible(
     find.byKey(Key(targetKey)),
     150,
-    scrollable: find
-        .descendant(
-          of: find.byKey(Key(listKey)),
-          matching: find.byType(Scrollable),
-        )
-        .first,
+    scrollable: find.byType(Scrollable).first,
   );
   await tester.pumpAndSettle();
 }

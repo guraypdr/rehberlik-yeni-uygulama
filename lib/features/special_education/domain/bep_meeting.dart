@@ -114,7 +114,7 @@ List<String> parseBepMeasures(String? text) {
 /// [bepMeetingAgendaItems] ile aynı sırada olmalıdır.
 const bepMeetingDecisionHints = <String>[
   'Toplantıya katılan tüm üyelerin hazır bulunduğu görülmüş ve toplantı başlamıştır.',
-  'Özel eğitim değerlendirme kurulu raporu okunmuş ve katılımcılarla paylaşılmıştır.',
+  'Öğrencinin, RAM Özel Eğitim Değerlendirme Kurulu Raporu doğrultusunda tam zamanlı kaynaştırma/bütünleştirme yoluyla eğitim almasına ve öğrencinin eğitim ihtiyaçları doğrultusunda BEP hazırlanmasına karar verilmiştir.',
   'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirler görüşülmüş ve karara bağlanmıştır.',
   'Ders öğretmenlerinin öğrencinin eğitsel performansına ilişkin değerlendirmeleri dinlenmiştir.',
   'Öğrenci ve aile beklentileri dinlenerek kayıt altına alınmıştır.',
