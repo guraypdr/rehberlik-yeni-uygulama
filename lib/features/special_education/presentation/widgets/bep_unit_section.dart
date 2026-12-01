@@ -186,6 +186,25 @@ class _BepUnitSectionState extends ConsumerState<BepUnitSection> {
               ),
             ),
           const SizedBox(height: AppSpacing.md),
+          Text('Otomatik Eklenen Üyeler', style: textTheme.labelMedium),
+          const SizedBox(height: AppSpacing.xs),
+          // Öğrencinin dersine giren öğretmenler otomatik birim üyesidir;
+          // sınıf rehber öğretmeni zaten eklenmiş olanı tekrarlamaz.
+          for (final teacher in subjectTeachers.where(
+            (item) => homeroom == null || item.id != homeroom.id,
+          ))
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.person_outline, size: 18),
+              title: Text('${teacher.fullName} · Ders Öğretmeni'),
+            ),
+          if (subjectTeachers.isEmpty)
+            Text(
+              'Ders öğretmeni bilgisi bulunmuyor.',
+              style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
+          const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.icon(
