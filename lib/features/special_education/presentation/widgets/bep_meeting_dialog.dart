@@ -56,8 +56,7 @@ class BepMeetingDialog extends ConsumerStatefulWidget {
 class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   static const List<String> _stepTitles = [
     'Tarih ve Toplantı No',
-    'Veli Katılımı',
-    'Öğretmenler',
+    'Katılımcılar',
     'Gündem Maddeleri',
     'Gündem Görüşmeleri ve Kararlar',
   ];
@@ -317,16 +316,15 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   }
 
   bool get _canContinue => switch (_step) {
-    2 => _teacherIds.isNotEmpty,
-    3 => _selectedAgendaItems.isNotEmpty,
+    2 => _selectedAgendaItems.isNotEmpty,
+    3 => _teacherIds.isNotEmpty,
     _ => true,
   };
 
   Widget _stepBody(List<StudentSubjectNeed> studentSubjects) => switch (_step) {
     0 => _dateStep(),
     1 => _guardianStep(),
-    2 => _teacherStep(studentSubjects),
-    3 => _agendaStep(),
+    2 => _agendaStep(),
     _ => _decisionStep(studentSubjects),
   };
 
@@ -464,59 +462,6 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           ],
       ],
     );
-  }
-
-  Widget _teacherStep(List<StudentSubjectNeed> studentSubjects) {
-    if (widget.teachers.isEmpty) {
-      return const Center(child: Text('Okulda kayıtlı öğretmen bulunmuyor.'));
-    }
-    // Öğretmen adına göre öğrencinin hangi derslerine girdiğini grupla.
-    final subjectsByTeacher = <String, List<StudentSubjectNeed>>{};
-    for (final subject in studentSubjects) {
-      final teacherName = subject.teacherName?.trim();
-      if (teacherName == null || teacherName.isEmpty) continue;
-      subjectsByTeacher.putIfAbsent(teacherName, () => []).add(subject);
-    }
-
-    return ListView(
-      key: const Key('bep_meeting_step_teachers'),
-      children: [
-        Text(
-          'Toplantıya katılan öğretmenleri seçin.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        for (final teacher in widget.teachers)
-          CheckboxListTile(
-            key: Key('bep_meeting_teacher_${teacher.id}'),
-            contentPadding: EdgeInsets.zero,
-            value: _teacherIds.contains(teacher.id),
-            title: Text(teacher.fullName),
-            subtitle: Text(
-              _teacherSubjectSummary(subjectsByTeacher[teacher.fullName]),
-            ),
-            onChanged: (selected) => setState(() {
-              if (selected == true) {
-                _teacherIds.add(teacher.id);
-              } else {
-                _teacherIds.remove(teacher.id);
-              }
-            }),
-          ),
-      ],
-    );
-  }
-
-  /// Öğretmenin öğrenciye girdiği dersleri "Ders (N saat)" biçiminde özetler.
-  String _teacherSubjectSummary(List<StudentSubjectNeed>? subjects) {
-    if (subjects == null || subjects.isEmpty) {
-      return 'Öğrencinin dersine girmiyor';
-    }
-    return subjects
-        .map(
-          (subject) => '${subject.subjectName} (${subject.weeklyHours} saat)',
-        )
-        .join(', ');
   }
 
   Widget _agendaStep() => ListView(

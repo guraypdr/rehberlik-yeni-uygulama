@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehberlik_app/core/providers/session_provider.dart';
 import 'package:rehberlik_app/features/special_education/domain/bep_meeting.dart';
+import 'package:rehberlik_app/features/special_education/domain/bep_unit_member.dart';
 import 'package:rehberlik_app/features/special_education/domain/student_subject_need.dart';
+import 'package:rehberlik_app/features/special_education/presentation/bep_unit_members_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/student_subject_needs_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/widgets/bep_meeting_agenda_view.dart';
 import 'package:rehberlik_app/features/special_education/presentation/widgets/bep_meeting_dialog.dart';
@@ -26,6 +28,15 @@ class _StudentsNotifier extends StudentsNotifier {
     updated = student;
     state = AsyncValue.data([student]);
   }
+}
+
+class _UnitMembersNotifier extends BepUnitMembersNotifier {
+  _UnitMembersNotifier(this.members);
+
+  final List<BepUnitMember> members;
+
+  @override
+  Future<List<BepUnitMember>> build(int studentId) async => members;
 }
 
 class _NeedsNotifier extends StudentSubjectNeedsNotifier {
@@ -167,6 +178,18 @@ void main() {
           studentSubjectNeedsProvider.overrideWith(
             () => _NeedsNotifier(_needs),
           ),
+          bepUnitMembersProvider.overrideWith(
+            () => _UnitMembersNotifier(const [
+              BepUnitMember(
+                studentId: 1,
+                key: 'teacher_5',
+                type: BepUnitMemberType.teacher,
+                refId: 5,
+                name: 'Zeynep Arı',
+                roleLabel: 'Ders Öğretmeni',
+              ),
+            ]),
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -181,10 +204,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('bep_meeting_continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('bep_meeting_continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('bep_meeting_teacher_5')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bep_meeting_continue')));
     await tester.pumpAndSettle();
