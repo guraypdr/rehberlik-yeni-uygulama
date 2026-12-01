@@ -39,6 +39,7 @@ class StudentSubjectNeedsDialog extends ConsumerWidget {
             isExempt: isExempt,
           );
     } catch (error) {
+      if (!context.mounted) return;
       _showError(context, 'Ders ihtiyacı kaydedilemedi: $error');
     }
   }
@@ -62,6 +63,7 @@ class StudentSubjectNeedsDialog extends ConsumerWidget {
                 : (supportTeacherId ?? need.supportTeacherId),
           );
     } catch (error) {
+      if (!context.mounted) return;
       _showError(context, 'Destek eğitimi planı kaydedilemedi: $error');
     }
   }
@@ -183,12 +185,7 @@ class StudentSubjectNeedsDialog extends ConsumerWidget {
                             ),
                             if (need.requiresSupportEducation) ...[
                               const SizedBox(height: AppSpacing.sm),
-                              _supportPlan(
-                                context,
-                                ref,
-                                need,
-                                teachers,
-                              ),
+                              _supportPlan(context, ref, need, teachers),
                             ],
                           ],
                         ),
@@ -228,10 +225,7 @@ class StudentSubjectNeedsDialog extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Haftalık Ders Saati',
-                  style: textTheme.bodySmall,
-                ),
+                child: Text('Haftalık Ders Saati', style: textTheme.bodySmall),
               ),
               Text('${need.weeklyHours}', style: textTheme.bodyMedium),
             ],

@@ -13,6 +13,7 @@ import '../../../teachers/presentation/teachers_provider.dart';
 import '../../data/bep_meeting_pdf.dart';
 import '../../domain/bep_meeting.dart';
 import '../../domain/student_subject_need.dart';
+import '../bep_unit_members_provider.dart';
 import '../student_subject_needs_provider.dart';
 
 class BepMeetingPreviewDialog extends ConsumerWidget {
@@ -56,8 +57,10 @@ class BepMeetingPreviewDialog extends ConsumerWidget {
         .firstOrNull;
     final staff =
         ref.watch(schoolStaffProvider).valueOrNull ?? const <SchoolStaff>[];
-    final classes =
-        ref.watch(classesProvider).valueOrNull?.classes ?? const [];
+    final unitMembers =
+        ref.watch(bepUnitMembersProvider(meeting.studentId)).valueOrNull ??
+        const [];
+    final classes = ref.watch(classesProvider).valueOrNull?.classes ?? const [];
     final teachers =
         ref.watch(teachersProvider).valueOrNull ?? const <Teacher>[];
     final matchingClass = student?.classId != null
@@ -158,6 +161,7 @@ class BepMeetingPreviewDialog extends ConsumerWidget {
                             student?.schoolAndClassroomMeasures,
                         staff: staff,
                         classTeacherName: classTeacherName,
+                        unitMembers: unitMembers,
                       )).save(),
                     ),
                   ),

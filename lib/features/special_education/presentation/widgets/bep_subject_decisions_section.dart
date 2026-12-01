@@ -10,9 +10,17 @@ import '../../domain/student_subject_need.dart';
 /// Veriler her çizimde güncel ders ihtiyaçlarından okunduğu için uygulama
 /// içinde ders bilgileri değiştiğinde kararlar da değişir.
 class BepSubjectDecisionsSection extends StatelessWidget {
-  const BepSubjectDecisionsSection({super.key, required this.needs});
+  const BepSubjectDecisionsSection({
+    super.key,
+    required this.needs,
+    this.embedded = false,
+  });
 
   final List<StudentSubjectNeed> needs;
+
+  /// Gündem maddesinin altında gösterildiğinde gereksiz başlık ve açıklama
+  /// tekrarını kaldırır.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -25,19 +33,25 @@ class BepSubjectDecisionsSection extends StatelessWidget {
       key: const Key('bep_subject_decisions'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Öğrencinin Ders Durumuna Göre Kararlar',
-          style: textTheme.titleSmall,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Bu kararlar öğrencinin ders ihtiyaçlarından otomatik oluşturulur ve '
-          'ders bilgileri güncellendiğinde birlikte güncellenir.',
-          style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
-        ),
+        if (!embedded) ...[
+          Text(
+            'Öğrencinin Ders Durumuna Göre Kararlar',
+            style: textTheme.titleSmall,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Bu kararlar öğrencinin ders ihtiyaçlarından otomatik oluşturulur ve '
+            'ders bilgileri güncellendiğinde birlikte güncellenir.',
+            style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+          ),
+        ],
         for (var index = 0; index < decisions.length; index++)
           Padding(
-            key: Key('bep_subject_decision_$index'),
+            key: Key(
+              embedded
+                  ? 'bep_agenda_subject_decision_$index'
+                  : 'bep_subject_decision_$index',
+            ),
             padding: const EdgeInsets.only(top: AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,16 +89,13 @@ class BepSubjectDecisionsSection extends StatelessWidget {
         ),
         for (final row in decision.rows)
           TableRow(
-            children: [
-              for (final value in row) _cell(value, compact: compact),
-            ],
+            children: [for (final value in row) _cell(value, compact: compact)],
           ),
       ],
     );
   }
 
-  static Map<int, TableColumnWidth> _columnWidths(int columns) =>
-      columns > 3
+  static Map<int, TableColumnWidth> _columnWidths(int columns) => columns > 3
       ? const {
           0: FlexColumnWidth(2.6),
           1: FlexColumnWidth(2.6),

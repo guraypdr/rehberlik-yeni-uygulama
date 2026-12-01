@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../data/bep_meeting_pdf.dart';
+import '../../domain/bep_meeting.dart';
+import '../../domain/student_subject_need.dart';
+import '../student_subject_needs_provider.dart';
+import 'bep_subject_decisions_section.dart';
+
+/// BEP toplantısının gündem maddelerini kararlarıyla birlikte, otomatik
+/// içerikleri de ilgili gündem maddelerinin altında gösterir.
+///
+/// Okul/sınıf tedbirleri "tedbirlerin görüşülmesi" maddesinin, ders ihtiyaçları
+/// tabloları ise "destek eğitim ihtiyaçlarının değerlendirilmesi" maddesinin
+/// altına yerleştirilir; ayrı bir gündem maddesi oluşturulmaz.
+class BepMeetingAgendaView extends ConsumerWidget {
+  const BepMeetingAgendaView({
+    super.key,
+    required this.meeting,
+    required this.measures,
+  });
+
+  final BepMeeting meeting;
+
+  /// Öğrencinin `schoolAndClassroomMeasures` alanı.
+  final String measures;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final needs =
+        ref.watch(studentSubjectNeedsProvider(meeting.studentId)).valueOrNull ??
+        const <StudentSubjectNeed>[];
+    final noExtraMeasures = hasNoExtraMeasures(measures);
+    final measureItems = noExtraMeasures
+        ? const <String>[]
+        : parseBepMeasures(measures);
+    final textTheme = Theme.of(context).textTheme;
+    final absenceExplanation = buildBepAbsenceExplanation(
+      meeting.absentUnitMembers,
+    );
+
+    if (meeting.agendaItems.isEmpty) {
+      return const Padding(
+        key: Key('bep_meeting_agenda_empty'),
+        padding: EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Text('Gündem kaydı bulunmuyor.'),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var index = 0; index < meeting.agendaItems.length; index++)
+          Padding(
+            key: Key('bep_agenda_block_$index'),
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${index + 1}. ${meeting.agendaItems[index]}',
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Padding(
+                  key: Key('bep_agenda_decision_$index'),
+                  padding: const EdgeInsets.only(left: AppSpacing.lg),
+                  child: Text(
+                    index < meeting.decisions.length &&
+                            meeting.decisions[index].trim().isNotEmpty
+                        ? meeting.decisions[index]
+                        : 'Karar kaydı bulunmuyor.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+                if (meeting.agendaItems[index] == bepRollCallAgendaItem &&
+                    absenceExplanation.isNotEmpty)
+                  Padding(
+                    key: const Key('bep_agenda_absence'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      absenceExplanation,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                if (meeting.agendaItems[index] == bepMeasuresAgendaItem &&
+                    (noExtraMeasures || measureItems.isNotEmpty))
+                  Padding(
+                    key: Key('bep_agenda_measures_$index'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.xs,
+                    ),
+                    child: noExtraMeasures
+                        ? Text(
+                            bepNoExtraMeasuresText,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                bepMeasuresIntroText,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              for (final measure in measureItems)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Text(
+                                    '• $measure',
+                                    style: textTheme.bodySmall,
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                if (meeting.agendaItems[index] == bepSubjectNeedsAgendaItem &&
+                    needs.isNotEmpty)
+                  Padding(
+                    key: Key('bep_agenda_subject_needs_$index'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.sm,
+                    ),
+                    child: BepSubjectDecisionsSection(
+                      needs: needs,
+                      embedded: true,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

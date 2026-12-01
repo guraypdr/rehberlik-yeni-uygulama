@@ -15,7 +15,7 @@ class AppDatabase {
   /// Veritabanı bağlantısına doğrudan erişim (DAO'lar için).
   Database get db => _db;
 
-  static const int _currentVersion = 22;
+  static const int _currentVersion = 23;
 
   /// Verilen dosya yolunda veritabanını açar; yoksa oluşturur.
   static Future<AppDatabase> open(String path) async {
@@ -56,6 +56,7 @@ class AppDatabase {
     _createClassRiskMapStatusTable(batch);
     _createInterviewsTable(batch);
     _createBepMeetingTables(batch);
+    _createBepUnitMembersTable(batch);
     await batch.commit(noResult: true);
   }
 
@@ -187,6 +188,20 @@ class AppDatabase {
     if (oldVersion < 22) {
       await _migrateSchoolAndClassroomMeasures(db);
     }
+    if (oldVersion < 23) {
+      final batch = db.batch();
+      _createBepUnitMembersTable(batch);
+      await batch.commit(noResult: true);
+      final columns = (await db.rawQuery(
+        'PRAGMA table_info(bep_meetings)',
+      )).map((row) => row['name'] as String).toSet();
+      if (columns.isNotEmpty && !columns.contains('absent_unit_members')) {
+        await db.execute(
+          "ALTER TABLE bep_meetings ADD COLUMN absent_unit_members "
+          "TEXT NOT NULL DEFAULT '[]'",
+        );
+      }
+    }
   }
 
   /// Öğrenciye yönelik sınıf ve okul içi tedbirler sütununu ekler.
@@ -204,9 +219,7 @@ class AppDatabase {
 
   /// Destek eğitimi planı sütunlarını (kararlaştırılan ders saati ve
   /// destek eğitimini verecek öğretmen) ekler.
-  static Future<void> _migrateStudentSubjectNeedSupportPlan(
-    Database db,
-  ) async {
+  static Future<void> _migrateStudentSubjectNeedSupportPlan(Database db) async {
     final columns = (await db.rawQuery(
       'PRAGMA table_info(student_subject_needs)',
     )).map((row) => row['name'] as String).toSet();
@@ -526,6 +539,7 @@ class AppDatabase {
         decisions TEXT NOT NULL DEFAULT '[]',
         parent_attendees TEXT NOT NULL DEFAULT '[]',
         staff_attendees TEXT NOT NULL DEFAULT '[]',
+        absent_unit_members TEXT NOT NULL DEFAULT '[]',
         created_at TEXT NOT NULL
       )
     ''');
@@ -534,6 +548,23 @@ class AppDatabase {
         meeting_id INTEGER NOT NULL REFERENCES bep_meetings(id) ON DELETE CASCADE,
         teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
         PRIMARY KEY (meeting_id, teacher_id)
+      )
+    ''');
+  }
+
+  /// Öğrenci bazlı BEP geliştirme birimi üyeleri.
+  static void _createBepUnitMembersTable(Batch batch) {
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS bep_unit_members (
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        member_key TEXT NOT NULL,
+        member_type TEXT NOT NULL CHECK (member_type IN
+          ('president','counselor','homeroom','teacher','parent')),
+        ref_id INTEGER,
+        name TEXT NOT NULL,
+        role_label TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (student_id, member_key)
       )
     ''');
   }

@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../teachers/presentation/teachers_provider.dart';
 import '../../students/domain/student.dart';
 import '../../students/presentation/students_provider.dart';
-import '../../teachers/presentation/teachers_provider.dart';
 import '../domain/bep_meeting.dart';
 import '../domain/student_subject_need.dart';
 import 'bep_meetings_provider.dart';
 import 'student_subject_needs_provider.dart';
+import 'widgets/bep_meeting_agenda_view.dart';
 import 'widgets/bep_meeting_dialog.dart';
 import 'widgets/bep_meeting_preview_dialog.dart';
-import 'widgets/bep_subject_decisions_section.dart';
+import 'widgets/bep_unit_section.dart';
 import 'widgets/student_subject_needs_dialog.dart';
 
 class SpecialEducationStudentProfilePage extends ConsumerWidget {
@@ -29,11 +30,13 @@ class SpecialEducationStudentProfilePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentStudent = ref
-        .watch(studentsProvider)
-        .valueOrNull
-        ?.where((s) => s.id == student.id)
-        .firstOrNull ?? student;
+    final currentStudent =
+        ref
+            .watch(studentsProvider)
+            .valueOrNull
+            ?.where((s) => s.id == student.id)
+            .firstOrNull ??
+        student;
     final meetingsAsync = ref.watch(bepMeetingsProvider);
     final teachersAsync = ref.watch(teachersProvider);
     final subjectsAsync = ref.watch(studentSubjectNeedsProvider(student.id));
@@ -58,6 +61,8 @@ class SpecialEducationStudentProfilePage extends ConsumerWidget {
               _StudentSummary(student: currentStudent),
               const SizedBox(height: AppSpacing.xl),
               _MeasuresSection(student: currentStudent),
+              const SizedBox(height: AppSpacing.xl),
+              BepUnitSection(student: currentStudent),
               const SizedBox(height: AppSpacing.xl),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -401,26 +406,9 @@ class _MeetingCard extends ConsumerWidget {
         AppSpacing.lg,
       ),
       children: [
-        for (var index = 0; index < meeting.agendaItems.length; index++)
-          _MeetingText(
-            label: 'Gündem ${index + 1}',
-            value: meeting.agendaItems[index],
-          ),
-        if (meeting.decisions.isNotEmpty) ...[
-          const Divider(),
-          for (var index = 0; index < meeting.decisions.length; index++)
-            _MeetingText(
-              label: 'Karar ${index + 1}',
-              value: meeting.decisions[index],
-            ),
-        ],
-        const SizedBox(height: AppSpacing.sm),
-        BepSubjectDecisionsSection(
-          needs:
-              ref
-                  .watch(studentSubjectNeedsProvider(meeting.studentId))
-                  .valueOrNull ??
-              const [],
+        BepMeetingAgendaView(
+          meeting: meeting,
+          measures: student.schoolAndClassroomMeasures ?? '',
         ),
         Wrap(
           alignment: WrapAlignment.end,
@@ -502,22 +490,6 @@ class _MeetingCard extends ConsumerWidget {
   }
 }
 
-class _MeetingText extends StatelessWidget {
-  const _MeetingText({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Text('$label: $value'),
-    ),
-  );
-}
-
 String _formatDate(String date) {
   final parsed = DateTime.tryParse(date);
   if (parsed == null) return date;
@@ -536,10 +508,12 @@ class _MeasuresSection extends ConsumerWidget {
     final hasMeasures = measures.isNotEmpty;
     final lines = hasMeasures
         ? measures
-            .split(RegExp(r'\n+'))
-            .map((line) => line.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''))
-            .where((line) => line.isNotEmpty)
-            .toList()
+              .split(RegExp(r'\n+'))
+              .map(
+                (line) => line.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''),
+              )
+              .where((line) => line.isNotEmpty)
+              .toList()
         : const <String>[];
 
     return AppCard(
@@ -559,7 +533,9 @@ class _MeasuresSection extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Toplantı tutanağındaki alınan kararlar bölümünün en başında otomatik olarak yer alır.',
+                      'Toplantı tutanağında "okul ve sınıf içinde alınacak '
+                      'tedbirlerin görüşülmesi" gündem maddesinin altında '
+                      'otomatik olarak yer alır.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textMuted,
                       ),
@@ -582,16 +558,14 @@ class _MeasuresSection extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: 0.05),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.2),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.2),
                 ),
               ),
               child: Column(
@@ -664,11 +638,10 @@ class _MeasuresEditDialog extends StatefulWidget {
     BuildContext context,
     WidgetRef ref,
     Student student,
-  ) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => _MeasuresEditDialog(student: student, ref: ref),
-      );
+  ) => showDialog<void>(
+    context: context,
+    builder: (_) => _MeasuresEditDialog(student: student, ref: ref),
+  );
 
   @override
   State<_MeasuresEditDialog> createState() => _MeasuresEditDialogState();
@@ -677,6 +650,7 @@ class _MeasuresEditDialog extends StatefulWidget {
 class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
   late final TextEditingController _controller;
   bool _saving = false;
+  bool _noExtraMeasures = false;
 
   static const _quickSuggestions = [
     'Ön sırada oturtulması',
@@ -695,6 +669,21 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
     _controller = TextEditingController(
       text: widget.student.schoolAndClassroomMeasures ?? '',
     );
+    _noExtraMeasures = hasNoExtraMeasures(_controller.text);
+    // Hazır cümle elle yazıldığında diğer tedbirleri otomatik temizle.
+    _controller.addListener(() {
+      final text = _controller.text;
+      final noExtra = hasNoExtraMeasures(text);
+      if (noExtra && text != bepNoExtraMeasuresText) {
+        _controller.text = bepNoExtraMeasuresText;
+        _controller.selection = TextSelection.collapsed(
+          offset: _controller.text.length,
+        );
+      }
+      if (noExtra != _noExtraMeasures && mounted) {
+        setState(() => _noExtraMeasures = noExtra);
+      }
+    });
   }
 
   @override
@@ -703,7 +692,15 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
     super.dispose();
   }
 
+  void _toggleNoExtraMeasures(bool? selected) {
+    setState(() {
+      _noExtraMeasures = selected == true;
+      _controller.text = _noExtraMeasures ? bepNoExtraMeasuresText : '';
+    });
+  }
+
   void _addSuggestion(String text) {
+    if (_noExtraMeasures) return;
     final current = _controller.text.trim();
     if (current.contains(text)) return;
     if (current.isEmpty) {
@@ -716,7 +713,7 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      final updatedText = _controller.text.trim();
+      final updatedText = sanitizeBepMeasures(_controller.text);
       final updated = widget.student.copyWith(
         schoolAndClassroomMeasures: updatedText.isEmpty ? null : updatedText,
       );
@@ -731,9 +728,9 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Kaydedilemedi: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Kaydedilemedi: $e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -753,46 +750,65 @@ class _MeasuresEditDialogState extends State<_MeasuresEditDialog> {
             children: [
               Text(
                 'Öğrencinin sınıf ve okul ortamında ihtiyaç duyduğu eğitsel ve fiziksel tedbirleri girin. '
-                'Bu tedbirler BEP Toplantı Tutanağındaki alınan kararlar bölümünün en başında otomatik olarak yer alır.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textMuted,
-                ),
+                'Bu tedbirler BEP Toplantı Tutanağında ilgili gündem maddesinin altında otomatik olarak yer alır.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Hızlı Öneriler (Tıklayarak ekleyin):',
-                style: Theme.of(context).textTheme.labelMedium,
+              CheckboxListTile(
+                key: const Key('no_extra_measures_checkbox'),
+                contentPadding: EdgeInsets.zero,
+                value: _noExtraMeasures,
+                title: const Text(bepNoExtraMeasuresText),
+                onChanged: _toggleNoExtraMeasures,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final suggestion in _quickSuggestions)
-                    ActionChip(
-                      label: Text(
-                        suggestion,
-                        style: const TextStyle(fontSize: 12),
+              if (_noExtraMeasures)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    'Bu seçenek işaretliyken başka tedbir eklenemez.',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                  ),
+                )
+              else ...[
+                Text(
+                  'Hızlı Öneriler (Tıklayarak ekleyin):',
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final suggestion in _quickSuggestions)
+                      ActionChip(
+                        label: Text(
+                          suggestion,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () => _addSuggestion(suggestion),
                       ),
-                      onPressed: () => _addSuggestion(suggestion),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const Key('measures_text_field'),
-                controller: _controller,
-                maxLines: 6,
-                minLines: 3,
-                decoration: const InputDecoration(
-                  labelText:
-                      'Alınacak Tedbirler (Her satıra bir tedbir yazabilirsiniz)',
-                  hintText:
-                      'Örnek:\nÖn sırada oturtulması\nSınavlarda ek süre verilmesi',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
+                  ],
                 ),
-              ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('measures_text_field'),
+                  controller: _controller,
+                  maxLines: 6,
+                  minLines: 3,
+                  decoration: const InputDecoration(
+                    labelText:
+                        'Alınacak Tedbirler (Her satıra bir tedbir yazabilirsiniz)',
+                    hintText:
+                        'Örnek:\nÖn sırada oturtulması\nSınavlarda ek süre verilmesi',
+                    border: OutlineInputBorder(),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

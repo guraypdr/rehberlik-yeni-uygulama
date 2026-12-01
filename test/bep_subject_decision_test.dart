@@ -50,13 +50,15 @@ void main() {
 
     expect(decisions, hasLength(4));
     expect(decisions.map((decision) => decision.hasRows), everyElement(isTrue));
-    expect(decisions[0].rows.single.subjectName, 'Matematik');
-    expect(decisions[0].rows.single.teacherName, 'Ayşe Kaya');
-    expect(decisions[0].rows.single.weeklyHours, 5);
-    expect(decisions[1].rows.single.subjectName, 'Fizik');
-    expect(decisions[1].rows.single.teacherName, '—');
-    expect(decisions[2].rows.single.subjectName, 'Kimya');
-    expect(decisions[3].rows.single.subjectName, 'Biyoloji');
+    // Destek eğitim satırı: [Ders, Ders Öğretmeni, Destek Öğretmeni,
+    // Haftalık Ders Saati, Destek Eğitimi Ders Saati].
+    expect(decisions[0].rows.single[0], 'Matematik');
+    expect(decisions[0].rows.single[1], 'Ayşe Kaya');
+    expect(decisions[0].rows.single[3], '5');
+    expect(decisions[1].rows.single[0], 'Fizik');
+    expect(decisions[1].rows.single[1], '—');
+    expect(decisions[2].rows.single[0], 'Kimya');
+    expect(decisions[3].rows.single[0], 'Biyoloji');
   });
 
   test('ders bulunmayan kararlarda açıklama metni kullanılır', () {

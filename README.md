@@ -1,63 +1,100 @@
 # Rehberlik
 
 Rehberlik ve psikolojik danışmanlık iş takip uygulaması (Windows masaüstü).
+Her okul/kurulum veritabanı tek bir `.rdb` dosyasında tutulur; uygulama açılırken
+son kullanılan dosya hatırlanır veya hoş geldin ekranından yeni dosya oluşturulur.
 
-## Aşama 1 kapsamı
+## Modüller
 
-- Sol menülü temel yerleşim (`Ana Sayfa`, `Yapılacaklar`)
-- `Yapılacaklar` sayfası: görev ekleme, tamamlama, silme (bellek içinde)
-- Merkezî tasarım sistemi (renk, tipografi, boşluk, köşe yarıçapı)
-- Pencere boyutuna uyumlu arayüz
-- Supabase bağlantısı için hazır yapılandırma (bağlantı kurulmaz)
+| Modül | İçerik |
+| --- | --- |
+| **Ana Sayfa** | Genel bakış ve kısayollar |
+| **Öğrenciler** | Kayıt, öğrenci profili, bilgi formu, görüşmeler, Excel'den toplu yükleme |
+| **Özel Eğitim** | Öğrenci bazlı ders ihtiyaçları, destek eğitimi planı, muafiyetler ve BEP toplantı tutanakları |
+| **Sınıflar** | Sınıf ve şube yönetimi, ders takibi, sınıf/okul risk haritaları ve PDF çıktıları |
+| **Öğretmenler** | Öğretmen kayıtları, branş bilgileri ve Excel'den toplu yükleme |
+| **Yapılacaklar** | Görev ekleme, tamamlama ve silme |
+| **Ayarlar** | Okul profili, personel (idareci/psikolojik danışman) listesi ve tema rengi |
+
+İlk açılışta okul profili ve danışman adı **Kurulum** sihirbazıyla alınır.
+
+## BEP toplantı tutanakları
+
+Tutanak, gündem maddesi başına yazılan görüşme/karar notlarıyla oluşturulur.
+`decisions[i]` değeri `agendaItems[i]` maddesinin kararıdır; gündem ve karar
+listeleri aynı sırayı korur. Varsayılan gündem maddeleri için öneri metinleri
+`bepMeetingDecisionHints` sabitinde tanımlıdır.
+
+Öğrencinin okul/sınıf içinde alınacak tedbirleri **"Öğrenciye yönelik okul ve
+sınıf içinde alınacak tedbirlerin görüşülmesi"** maddesinin; ders ihtiyaçlarından
+üretilen karar tabloları ise **"Destek eğitim ihtiyaçlarının değerlendirilmesi"**
+maddesinin altında gösterilir. Bu içerikler ayrı bir gündem maddesi olarak
+eklenmez; aynı yerleşim toplantı ekleme sihirbazında, toplantı listesinde,
+öğrenci profilinde ve yazdırılan tutanakta kullanılır.
+
+Tedbir kaydı varsa tutanakta *"Öğrenciye yönelik okul ve sınıf içinde aşağıdaki
+tedbirlerin alınması kararlaştırılmıştır."* cümlesi yazılır ve tedbirler altında
+sıralanır. **"Öğrenciye yönelik ek tedbir alınmasına ihtiyaç duyulmamıştır."**
+hazır cümlesi işaretlendiğinde başka tedbir eklenemez; tutanakta yalnızca bu
+cümle gösterilir.
+
+## BEP geliştirme birimi
+
+Özel eğitim öğrencisi profilinde öğrenci bazlı bir **BEP geliştirme birimi**
+tanımlanır. Öğrencinin dersine giren öğretmenler ve sınıfın rehber öğretmeni
+birime otomatik eklenir; birim başkanı okul idarecilerinden, psikolojik
+danışman okul danışmanlarından açılır listeden seçilir. Sınıf rehber
+öğretmeni bilgisi danışmanın altında seçilmeye kapalı gösterilir. Anne/baba
+dan öğrenci velisi açılır listeden seçilir.
+
+Birim üyeleri **BEP toplantısı ekleme** diyaloğundaki katılımcılara varsayılan
+olarak katılmış durumda eklenir. Katılmayan üyeler işaretlenip nedeni
+(Raporlu / İzinli) seçildiğinde tutanakta açıklama yazılır ve ilgili kişi imza
+tablosundan çıkarılır. Tutanak sonundaki imza tablosu **Ad Soyad / Ünvanı /
+İmza** sütunlarından oluşur; sıralama birim başkanı, veli, sınıf rehber
+öğretmeni, psikolojik danışman ve ders öğretmenleri şeklindedir.
 
 ## Çalıştırma
 
-```bash
+```powershell
 flutter pub get
 flutter run -d windows
 ```
 
-## Testler
+## Kontrol
 
-```bash
-flutter test
+```powershell
 flutter analyze
+flutter test
+dart format --output=none --set-exit-if-changed lib test
 ```
 
-## Supabase yapılandırması
+## Veritabanı
 
-Anahtarlar kaynak koda gömülmez, derleme anında verilir:
-
-```bash
-flutter run -d windows ^
-  --dart-define=SUPABASE_URL=https://<proje>.supabase.co ^
-  --dart-define=SUPABASE_ANON_KEY=<anon-key>
-```
-
-Değerler `lib/core/config/app_config.dart` içinde okunur. Aşama 1'de bu değerler
-kullanılmaz; yalnızca ileride bağlantı kurulduğunda tek yerden yönetilir.
+SQLite (`sqflite_common_ffi`), şema sürümü **22**. Migration'lar
+`lib/core/database/app_database.dart` içindeki `onUpgrade` zincirinde toplanır;
+eski dosyalar açılışta otomatik yükseltilir.
 
 ## Klasör yapısı
 
 ```
 lib/
-  main.dart                       Uygulama girişi
-  app/                            Kök widget ve tema bağlantısı
+  main.dart                 Uygulama girişi (sqflite FFI + SharedPreferences)
+  app/                      Kök widget ve go_router yapılandırması
   core/
-    config/                       Ortam ayarları (Supabase anahtarları)
-    theme/                        Renk, tipografi, boşluk, yarıçap
+    database/               AppDatabase ve migration'lar
+    providers/              Oturum ve tema provider'ları
+    session/                Son açılan dosya kaydı
+    theme/                  Renk, tema ve tipografi
   shared/
-    di/                           Uygulama geneli bağımlılıklar (AppScope)
-    layout/                       Shell ve sol menü
-    navigation/                   Modül listesi (yeni modül ekleme noktası)
-    widgets/                      Paylaşılan arayüz parçaları
+    layout/                 Uygulama kabuğu ve üst bar
+    navigation/             Modül listesi (yeni modül ekleme noktası)
+    widgets/                Ortak arayüz parçaları
   features/
-    home/                         Ana Sayfa
-    todos/                        Yapılacaklar (domain / data / presentation)
+    <modül>/data/           DAO ve PDF üretimi
+    <modül>/domain/         Modeller ve iş kuralları
+    <modül>/presentation/   Sayfalar, provider'lar ve bileşenler
 ```
 
-## Yeni modül nasıl eklenir?
-
-`lib/shared/navigation/app_navigation.dart` içindeki `appDestinations` listesine
-yeni bir `AppDestination` eklemek yeterlidir. Menü, seçim durumu ve sayfa
-gösterimi merkezî olarak yönetilir; `AppShell` değişikliği gerekmez.
+Yeni modül eklemek için `lib/shared/navigation/app_navigation.dart` içindeki
+`appDestinations` listesine bir `AppDestination` eklemek yeterlidir.

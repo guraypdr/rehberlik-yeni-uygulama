@@ -47,7 +47,7 @@ void main() {
           'surname': 'Arı',
         });
         final agenda = [bepMeetingAgendaItems[0], bepMeetingAgendaItems[4]];
-        final decisions = [bepMeetingDecisionItems[0], 'Ek karar'];
+        final decisions = [bepMeetingDecisionHints[0], 'Ek karar'];
         final dao = BepMeetingDao(database);
 
         await dao.insert(

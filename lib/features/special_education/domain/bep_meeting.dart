@@ -15,6 +15,7 @@ class BepMeeting {
     required this.createdAt,
     this.parentAttendees = const [],
     this.staffAttendees = const [],
+    this.absentUnitMembers = const [],
   });
 
   final int id;
@@ -35,24 +36,72 @@ class BepMeeting {
 
   /// Toplantıya katılan idareci ve psikolojik danışman adları.
   final List<String> staffAttendees;
+
+  /// Katılmayan BEP birimi üyeleri: 'Ad Soyad (Raporlu)' biçiminde.
+  final List<String> absentUnitMembers;
   final String createdAt;
 }
+
+/// Otomatik içeriklerin (tedbirler, ders ihtiyaçları tabloları) hangi gündem
+/// maddesinin altında gösterileceğini belirleyen sabitler.
+const String bepMeasuresAgendaItem =
+    'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirlerin görüşülmesi';
+const String bepSubjectNeedsAgendaItem =
+    'Destek eğitim ihtiyaçlarının değerlendirilmesi';
+const String bepRollCallAgendaItem = 'Açılış ve Yoklama';
 
 const bepMeetingAgendaItems = <String>[
   'Açılış ve Yoklama',
   'Özel eğitim değerlendirme kurulu raporunun okunması',
-  'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirlerin görüşülmesi',
+  bepMeasuresAgendaItem,
   'Öğrencinin eğitsel performansının ders öğretmenleri tarafından değerlendirilmesi',
   'Öğrenci ve aile beklentilerinin alınması',
-  'Destek eğitim ihtiyaçlarının değerlendirilmesi',
+  bepSubjectNeedsAgendaItem,
   'Öğrencinin gelişimi ile ilgili aile bilgilendirme sürecinin planlanması',
   'Bir sonraki toplantı tarihinin belirlenmesi',
 ];
 
-const bepMeetingDecisionItems = <String>[
-  'Öğrencinin eğitim performansına uygun bireyselleştirilmiş eğitim planının uygulanmasına',
-  'Öğrencinin sınıf ve okul ortamında ihtiyaç duyduğu desteklerin sağlanmasına',
-  'Öğrencinin gelişiminin düzenli olarak izlenmesine ve değerlendirilmesine',
-  'Veli ile iş birliği ve düzenli iletişim kurulmasına',
-  'Gerekli görülen destek eğitim hizmetlerinin planlanmasına',
+/// "Ek tedbir gerekmiyor" hazır cümlesi. Bu cümle kayıtlıysa başka tedbir
+/// eklenemez; tutanakta yalnızca bu cümle gösterilir.
+const String bepNoExtraMeasuresText =
+    'Öğrenciye yönelik ek tedbir alınmasına ihtiyaç duyulmamıştır.';
+
+/// Tutanakta tedbir listesinin üzerinde yazılan giriş cümlesi.
+const String bepMeasuresIntroText =
+    'Öğrenciye yönelik okul ve sınıf içinde aşağıdaki tedbirlerin alınması '
+    'kararlaştırılmıştır.';
+
+bool hasNoExtraMeasures(String? text) =>
+    (text ?? '').trim().contains(bepNoExtraMeasuresText);
+
+/// Hazır cümle varsa diğer tedbirleri atar; aksi halde metni temizler.
+String sanitizeBepMeasures(String? text) {
+  if (hasNoExtraMeasures(text)) return bepNoExtraMeasuresText;
+  return (text ?? '').trim();
+}
+
+/// Öğrenciye ait okul/sınıf tedbirlerini gösterim için satırlara ayırır.
+List<String> parseBepMeasures(String? text) {
+  if (text == null) return const [];
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return const [];
+  final separator = trimmed.contains('\n') ? '\n' : ',';
+  return trimmed
+      .split(separator)
+      .map((part) => part.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''))
+      .where((part) => part.isNotEmpty)
+      .toList();
+}
+
+/// Her gündem maddesine karşılık gelen varsayılan karar/not önerisi.
+/// [bepMeetingAgendaItems] ile aynı sırada olmalıdır.
+const bepMeetingDecisionHints = <String>[
+  'Toplantıya katılan tüm üyelerin hazır bulunduğu görülmüş ve toplantı başlamıştır.',
+  'Özel eğitim değerlendirme kurulu raporu okunmuş ve katılımcılarla paylaşılmıştır.',
+  'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirler görüşülmüş ve karara bağlanmıştır.',
+  'Ders öğretmenlerinin öğrencinin eğitsel performansına ilişkin değerlendirmeleri dinlenmiştir.',
+  'Öğrenci ve aile beklentileri dinlenerek kayıt altına alınmıştır.',
+  'Öğrencinin destek eğitim ihtiyaçları değerlendirilerek gerekli planlamalar yapılmıştır.',
+  'Öğrencinin gelişimine yönelik aile bilgilendirme süreci planlanmıştır.',
+  'Bir sonraki BEP toplantı tarihi belirlenmiştir.',
 ];

@@ -23,6 +23,7 @@ class BepMeetingDao {
         m.decisions,
         m.parent_attendees,
         m.staff_attendees,
+        m.absent_unit_members,
         m.created_at,
         COALESCE(
           GROUP_CONCAT(t.name || ' ' || t.surname, '|||'),
@@ -50,6 +51,7 @@ class BepMeetingDao {
     required List<String> decisions,
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
+    List<String> absentUnitMembers = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -66,6 +68,7 @@ class BepMeetingDao {
         'decisions': jsonEncode(decisions),
         'parent_attendees': jsonEncode(parentAttendees),
         'staff_attendees': jsonEncode(staffAttendees),
+        'absent_unit_members': jsonEncode(absentUnitMembers),
         'created_at': DateTime.now().toIso8601String(),
       });
       final batch = txn.batch();
@@ -88,6 +91,7 @@ class BepMeetingDao {
     required List<String> decisions,
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
+    List<String> absentUnitMembers = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -106,6 +110,7 @@ class BepMeetingDao {
           'decisions': jsonEncode(decisions),
           'parent_attendees': jsonEncode(parentAttendees),
           'staff_attendees': jsonEncode(staffAttendees),
+          'absent_unit_members': jsonEncode(absentUnitMembers),
         },
         where: 'id = ?',
         whereArgs: [meetingId],
@@ -145,6 +150,8 @@ class BepMeetingDao {
         jsonDecode(row['parent_attendees'] as String? ?? '[]') as List;
     final staffAttendees =
         jsonDecode(row['staff_attendees'] as String? ?? '[]') as List;
+    final absentUnitMembers =
+        jsonDecode(row['absent_unit_members'] as String? ?? '[]') as List;
     final teacherNames = (row['teacher_names']! as String)
         .split('|||')
         .where((name) => name.isNotEmpty)
@@ -169,6 +176,7 @@ class BepMeetingDao {
       teacherNames: teacherNames,
       parentAttendees: parentAttendees.cast<String>(),
       staffAttendees: staffAttendees.cast<String>(),
+      absentUnitMembers: absentUnitMembers.cast<String>(),
       createdAt: row['created_at']! as String,
     );
   }

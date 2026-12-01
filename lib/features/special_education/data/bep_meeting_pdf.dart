@@ -1,10 +1,11 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../settings/domain/school_staff.dart';
 import '../domain/bep_meeting.dart';
 import '../domain/bep_subject_decision.dart';
+import '../domain/bep_unit_member.dart';
 import '../domain/student_subject_need.dart';
 
 /// Türkçe karakterlere uygun Title Case (Baş Harfler Büyük) dönüştürücü.
@@ -12,33 +13,49 @@ String toTurkishTitleCase(String? text) {
   if (text == null) return '';
   final trimmed = text.trim();
   if (trimmed.isEmpty) return '';
-  return trimmed.split(RegExp(r'\s+')).map((word) {
-    if (word.isEmpty) return word;
-    final lower = word
-        .replaceAll('İ', 'i')
-        .replaceAll('I', 'ı')
-        .toLowerCase()
-        .replaceAll('i\u0307', 'i');
-    final characters = lower.runes.toList();
-    final first = String.fromCharCode(characters.first);
-    final capitalizedFirst = switch (first) {
-      'i' => 'İ',
-      'ı' => 'I',
-      _ => first.toUpperCase(),
-    };
-    return '$capitalizedFirst${String.fromCharCodes(characters.skip(1))}';
-  }).join(' ');
+  return trimmed
+      .split(RegExp(r'\s+'))
+      .map((word) {
+        if (word.isEmpty) return word;
+        final lower = word
+            .replaceAll('İ', 'i')
+            .replaceAll('I', 'ı')
+            .toLowerCase()
+            .replaceAll('i\u0307', 'i');
+        final characters = lower.runes.toList();
+        final first = String.fromCharCode(characters.first);
+        final capitalizedFirst = switch (first) {
+          'i' => 'İ',
+          'ı' => 'I',
+          _ => first.toUpperCase(),
+        };
+        return '$capitalizedFirst${String.fromCharCodes(characters.skip(1))}';
+      })
+      .join(' ');
 }
 
 /// Katılımcı adı ve unvanını tutan yapı.
 class BepAttendeeSignature {
-  const BepAttendeeSignature({
-    required this.name,
-    required this.title,
-  });
+  const BepAttendeeSignature({required this.name, required this.title});
 
   final String name;
   final String title;
+}
+
+/// Katılmayan birim üyeleri için tutanak açıklamasını üretir.
+String buildBepAbsenceExplanation(List<String> absentMembers) {
+  if (absentMembers.isEmpty) return '';
+  final sentences = <String>[];
+  for (final raw in absentMembers) {
+    if (raw.trim().isEmpty) continue;
+    final match = RegExp(r'^(.*?)\s*\((.*?)\)$').firstMatch(raw.trim());
+    final name = (match?.group(1) ?? raw).trim();
+    final reason = (match?.group(2) ?? 'Raporlu').trim().toLowerCase();
+    sentences.add('$name $reason olduğu için toplantıya katılmamıştır.');
+  }
+  if (sentences.isEmpty) return '';
+  return '${sentences.join(' ')} Diğer üyelerin toplantıda hazır bulunduğu '
+      'görülmüştür.';
 }
 
 class BepMeetingPdf {
@@ -52,6 +69,7 @@ class BepMeetingPdf {
     String? schoolAndClassroomMeasures,
     List<SchoolStaff> staff = const [],
     String? classTeacherName,
+    List<BepUnitMember> unitMembers = const [],
   }) async {
     final regularFont = pw.Font.ttf(
       await rootBundle.load('assets/fonts/Lato-Regular.ttf'),
@@ -63,13 +81,18 @@ class BepMeetingPdf {
       theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
     );
     final subjectDecisions = buildBepSubjectDecisions(subjectNeeds);
-    final school = schoolName?.trim() ?? '';
-    final measureItems = _parseMeasures(schoolAndClassroomMeasures);
-    final hasMeasures = measureItems.isNotEmpty;
+    final noExtraMeasures = hasNoExtraMeasures(schoolAndClassroomMeasures);
+    final measureItems = noExtraMeasures
+        ? const <String>[]
+        : parseBepMeasures(schoolAndClassroomMeasures);
     final attendees = _buildAttendees(
       meeting: meeting,
       staff: staff,
       classTeacherName: classTeacherName,
+      unitMembers: unitMembers,
+    );
+    final absenceExplanation = buildBepAbsenceExplanation(
+      meeting.absentUnitMembers,
     );
 
     document.addPage(
@@ -77,14 +100,6 @@ class BepMeetingPdf {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(36),
         build: (context) => [
-          if (school.isNotEmpty)
-            pw.Center(
-              child: pw.Text(
-                school.toUpperCase(),
-                style: pw.TextStyle(fontSize: 10, letterSpacing: 0.8),
-              ),
-            ),
-          pw.SizedBox(height: 8),
           pw.Container(
             width: double.infinity,
             padding: const pw.EdgeInsets.symmetric(vertical: 9),
@@ -153,91 +168,55 @@ class BepMeetingPdf {
               _numberedItem(index, meeting.agendaItems[index]),
           pw.SizedBox(height: 14),
           _sectionTitle('GÜNDEM MADDELERİNİN GÖRÜŞÜLMESİ VE ALINAN KARARLAR'),
-          if (meeting.decisions.isEmpty && subjectNeeds.isEmpty && !hasMeasures)
+          if (meeting.agendaItems.isEmpty)
             _emptyLine()
-          else ...[
-            if (hasMeasures) ...[
-              _numberedItem(
-                0,
-                'Öğrenciye yönelik sınıf ve okul içinde aşağıdaki tedbirlerin '
-                'alınması kararlaştırılmıştır.',
+          else
+            // Tedbirler ve ders karar tabloları ayrı gündem maddesi değil;
+            // ilgili maddelerin altında gösterilir. Numaralandırma gündem
+            // listesiyle birebir aynıdır.
+            for (var i = 0; i < meeting.agendaItems.length; i++) ...[
+              _agendaDecisionBlock(
+                index: i,
+                agendaItem: meeting.agendaItems[i],
+                decision: i < meeting.decisions.length
+                    ? meeting.decisions[i]
+                    : '',
               ),
-              pw.Padding(
-                padding: const pw.EdgeInsets.only(left: 26, bottom: 6),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    for (final measure in measureItems)
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.only(bottom: 2),
-                        child: pw.Row(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            pw.Text('• ',
-                                style: const pw.TextStyle(fontSize: 8.5)),
-                            pw.Expanded(
-                              child: pw.Text(
-                                measure,
-                                style: const pw.TextStyle(fontSize: 8.5),
-                              ),
-                            ),
-                          ],
-                        ),
+              if (meeting.agendaItems[i] == bepRollCallAgendaItem &&
+                  absenceExplanation.isNotEmpty)
+                _subjectDecisionNote(absenceExplanation),
+              if (meeting.agendaItems[i] == bepMeasuresAgendaItem &&
+                  (noExtraMeasures || measureItems.isNotEmpty))
+                noExtraMeasures
+                    ? _subjectDecisionNote(bepNoExtraMeasuresText)
+                    : pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          _subjectDecisionNote(bepMeasuresIntroText),
+                          _nestedMeasures(measureItems),
+                        ],
                       ),
-                  ],
-                ),
-              ),
+              if (meeting.agendaItems[i] == bepSubjectNeedsAgendaItem &&
+                  subjectNeeds.isNotEmpty)
+                for (final decision in subjectDecisions) ...[
+                  _subjectDecisionNote(decision.text),
+                  if (decision.hasRows)
+                    _subjectDecisionTable(decision)
+                  else
+                    _subjectDecisionNote(decision.emptyText),
+                ],
             ],
-            for (var index = 0; index < meeting.decisions.length; index++)
-              _numberedItem(
-                hasMeasures ? index + 1 : index,
-                meeting.decisions[index],
-              ),
-            for (var index = 0; index < subjectDecisions.length; index++) ...[
-              _numberedItem(
-                (hasMeasures ? 1 : 0) + meeting.decisions.length + index,
-                subjectDecisions[index].text,
-              ),
-              if (subjectDecisions[index].hasRows)
-                _subjectDecisionTable(subjectDecisions[index])
-              else
-                _subjectDecisionNote(subjectDecisions[index].emptyText),
-            ],
-          ],
           pw.SizedBox(height: 20),
           _sectionTitle('KATILIMCILAR VE İMZALAR'),
           pw.SizedBox(height: 8),
           _signatureTable(attendees),
-          pw.SizedBox(height: 22),
-          pw.Container(
-            width: double.infinity,
-            padding: const pw.EdgeInsets.all(8),
-            decoration: pw.BoxDecoration(
-              color: PdfColors.grey100,
-              borderRadius: pw.BorderRadius.circular(3),
-            ),
-            child: pw.Text(
-              'Bu tutanak toplantıda görüşülen gündem maddeleri ve alınan '
-              'kararları kayıt altına almak amacıyla düzenlenmiştir.',
-              style: const pw.TextStyle(
-                fontSize: 8.5,
-                color: PdfColors.grey800,
-              ),
-            ),
-          ),
         ],
-        footer: (context) => pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Text(
-              school,
-              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
-            ),
-            pw.Text(
-              'Sayfa ${context.pageNumber} / ${context.pagesCount}',
-              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
-            ),
-          ],
+        footer: (context) => pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text(
+            'Sayfa ${context.pageNumber} / ${context.pagesCount}',
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          ),
         ),
       ),
     );
@@ -263,10 +242,7 @@ class BepMeetingPdf {
                 fontSize: 8.5,
               ),
             ),
-            pw.TextSpan(
-              text: value,
-              style: const pw.TextStyle(fontSize: 8.5),
-            ),
+            pw.TextSpan(text: value, style: const pw.TextStyle(fontSize: 8.5)),
           ],
         ),
       ),
@@ -310,9 +286,59 @@ class BepMeetingPdf {
     ),
   );
 
+  /// Gündem maddesini numaralı başlık, kararını altında girintili metin olarak gösterir.
+  static pw.Widget _agendaDecisionBlock({
+    required int index,
+    required String agendaItem,
+    required String decision,
+  }) {
+    final decisionText = decision.trim().isEmpty
+        ? 'Karar kaydı bulunmuyor.'
+        : decision.trim();
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        _numberedItem(index, agendaItem),
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(left: 26, bottom: 6),
+          child: pw.Text(
+            decisionText,
+            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
+          ),
+        ),
+      ],
+    );
+  }
+
   static pw.Widget _emptyLine() => pw.Padding(
     padding: const pw.EdgeInsets.only(left: 8, bottom: 5),
     child: pw.Text('-', style: const pw.TextStyle(fontSize: 9)),
+  );
+
+  /// Tedbir gündem maddesinin altında gösterilen okul/sınıf tedbirleri.
+  static pw.Widget _nestedMeasures(List<String> measures) => pw.Padding(
+    padding: const pw.EdgeInsets.only(left: 26, bottom: 8),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        for (final measure in measures)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 2),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text('• ', style: const pw.TextStyle(fontSize: 8.5)),
+                pw.Expanded(
+                  child: pw.Text(
+                    measure,
+                    style: const pw.TextStyle(fontSize: 8.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
   );
 
   /// Ders bulunmadığında kararın altına yazılan açıklama.
@@ -385,10 +411,39 @@ class BepMeetingPdf {
     required BepMeeting meeting,
     List<SchoolStaff> staff = const [],
     String? classTeacherName,
+    List<BepUnitMember> unitMembers = const [],
   }) {
     final attendees = <BepAttendeeSignature>[];
+    final seen = <String>{};
+    final absentNames = meeting.absentUnitMembers
+        .map((raw) => _extractNameAndTitle(raw).$1.trim().toLowerCase())
+        .toSet();
 
-    // 1. İdari kadro ve psikolojik danışmanlar
+    void add(String name, String title) {
+      final clean = name.trim();
+      if (clean.isEmpty) return;
+      final key = clean.toLowerCase();
+      if (seen.contains(key) || absentNames.contains(key)) return;
+      seen.add(key);
+      attendees.add(
+        BepAttendeeSignature(name: toTurkishTitleCase(clean), title: title),
+      );
+    }
+
+    // 1. BEP geliştirme birimi — kayıtlı sırayla.
+    final orderedMembers = [...unitMembers]
+      ..sort((a, b) {
+        final typeOrder = bepUnitSignatureOrder
+            .indexOf(a.type)
+            .compareTo(bepUnitSignatureOrder.indexOf(b.type));
+        if (typeOrder != 0) return typeOrder;
+        return a.sortOrder.compareTo(b.sortOrder);
+      });
+    for (final member in orderedMembers) {
+      add(member.name, member.roleLabel);
+    }
+
+    // 2. Birimde olmayan idareci ve psikolojik danışmanlar.
     for (final raw in meeting.staffAttendees) {
       if (raw.trim().isEmpty) continue;
       final (rawName, existingTitle) = _extractNameAndTitle(raw);
@@ -402,44 +457,37 @@ class BepMeetingPdf {
         }).firstOrNull;
         role = matched?.role.label ?? 'Psikolojik Danışman';
       }
-      attendees.add(
-        BepAttendeeSignature(
-          name: toTurkishTitleCase(rawName),
-          title: role,
-        ),
-      );
+      add(rawName, role);
     }
 
-    // 2. Veliler
+    // 3. Veliler.
     for (final raw in meeting.parentAttendees) {
       if (raw.trim().isEmpty) continue;
       final (rawName, existingTitle) = _extractNameAndTitle(raw);
-      attendees.add(
-        BepAttendeeSignature(
-          name: toTurkishTitleCase(rawName),
-          title: existingTitle.isNotEmpty ? existingTitle : 'Veli',
-        ),
+      add(
+        rawName,
+        existingTitle.isNotEmpty
+            ? existingTitle
+            : BepUnitMemberType.parent.roleLabel,
       );
     }
 
-    // 3. Öğretmenler
+    // 4. Öğretmenler.
     for (final raw in meeting.teacherNames) {
       if (raw.trim().isEmpty) continue;
       final (rawName, existingTitle) = _extractNameAndTitle(raw);
       String role = existingTitle;
       if (role.isEmpty) {
-        final isClassTeacher = classTeacherName != null &&
+        final isClassTeacher =
+            classTeacherName != null &&
             (rawName.toLowerCase() == classTeacherName.toLowerCase() ||
                 toTurkishTitleCase(rawName) ==
                     toTurkishTitleCase(classTeacherName));
-        role = isClassTeacher ? 'Sınıf Rehber Öğretmeni' : 'Ders Öğretmeni';
+        role = isClassTeacher
+            ? BepUnitMemberType.homeroom.roleLabel
+            : BepUnitMemberType.teacher.roleLabel;
       }
-      attendees.add(
-        BepAttendeeSignature(
-          name: toTurkishTitleCase(rawName),
-          title: role,
-        ),
-      );
+      add(rawName, role);
     }
 
     return attendees;
@@ -449,73 +497,59 @@ class BepMeetingPdf {
     final participants = attendees.isEmpty
         ? const [BepAttendeeSignature(name: '', title: '')]
         : attendees;
-    final rows = <pw.TableRow>[];
-    for (var index = 0; index < participants.length; index += 2) {
-      rows.add(
-        pw.TableRow(
-          children: [
-            for (var offset = 0; offset < 2; offset++)
-              _signatureCell(
-                index + offset < participants.length
-                    ? participants[index + offset]
-                    : const BepAttendeeSignature(name: '', title: ''),
-              ),
-          ],
-        ),
-      );
-    }
+    final headerStyle = pw.TextStyle(
+      fontSize: 8.5,
+      fontWeight: pw.FontWeight.bold,
+    );
+    pw.Widget header(String text) => pw.Padding(
+      padding: const pw.EdgeInsets.all(6),
+      child: pw.Text(text, style: headerStyle),
+    );
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey500, width: 0.5),
-      columnWidths: const {0: pw.FlexColumnWidth(1), 1: pw.FlexColumnWidth(1)},
-      children: rows,
+      columnWidths: const {
+        0: pw.FlexColumnWidth(2.4),
+        1: pw.FlexColumnWidth(2.4),
+        2: pw.FlexColumnWidth(2.2),
+      },
+      children: [
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+          children: [header('Ad Soyad'), header('Ünvanı'), header('İmza')],
+        ),
+        for (final participant in participants)
+          pw.TableRow(
+            children: [
+              _signatureCell(participant),
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(8),
+                child: pw.Text(
+                  participant.title,
+                  style: const pw.TextStyle(fontSize: 8.5),
+                ),
+              ),
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(8),
+                child: pw.Text(
+                  '____________________',
+                  style: const pw.TextStyle(fontSize: 8.5),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 
-  static pw.Widget _signatureCell(BepAttendeeSignature attendee) {
-    final titleCasedName = toTurkishTitleCase(attendee.name);
-    final text = attendee.title.isNotEmpty
-        ? '$titleCasedName (${attendee.title})'
-        : titleCasedName;
-    return pw.Container(
-      height: 68,
-      padding: const pw.EdgeInsets.all(8),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(
-            attendee.name.isEmpty ? 'Katılımcı Adı Soyadı:' : text,
-            style: const pw.TextStyle(fontSize: 8.5),
-          ),
-          pw.Spacer(),
-          pw.Text(
-            'İmza: ____________________',
-            style: const pw.TextStyle(fontSize: 8),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static List<String> _parseMeasures(String? text) {
-    if (text == null) return const [];
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return const [];
-    if (trimmed.contains('\n')) {
-      return trimmed
-          .split('\n')
-          .map((line) => line.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''))
-          .where((line) => line.isNotEmpty)
-          .toList();
-    }
-    if (trimmed.contains(',')) {
-      return trimmed
-          .split(',')
-          .map((part) => part.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''))
-          .where((part) => part.isNotEmpty)
-          .toList();
-    }
-    return [trimmed.replaceFirst(RegExp(r'^[•\-\*]\s*'), '')];
-  }
+  static pw.Widget _signatureCell(BepAttendeeSignature attendee) =>
+      pw.Container(
+        height: 40,
+        padding: const pw.EdgeInsets.all(8),
+        child: pw.Text(
+          attendee.name.isEmpty ? 'Katılımcı Adı Soyadı:' : attendee.name,
+          style: const pw.TextStyle(fontSize: 8.5),
+        ),
+      );
 
   static String _formatDate(String? value) {
     if (value == null || value.isEmpty) return '-';

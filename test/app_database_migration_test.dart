@@ -393,4 +393,40 @@ void main() {
       }
     },
   );
+
+  test('v23 BEP birimi tablosunu ve katılmayanlar sütununu ekler', () async {
+    final directory = await Directory.systemTemp.createTemp();
+    final path = p.join(directory.path, 'v23_migration.db');
+
+    final legacyDatabase = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 22,
+        onCreate: (db, version) async {
+          await db.execute('CREATE TABLE students (id INTEGER PRIMARY KEY)');
+          await db.execute(
+            'CREATE TABLE bep_meetings (id INTEGER PRIMARY KEY, '
+            'student_id INTEGER)',
+          );
+        },
+      ),
+    );
+    await legacyDatabase.close();
+
+    final database = await AppDatabase.open(path);
+    try {
+      final tables = (await database.db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )).map((row) => row['name']).toSet();
+      expect(tables, contains('bep_unit_members'));
+
+      final columns = (await database.db.rawQuery(
+        'PRAGMA table_info(bep_meetings)',
+      )).map((row) => row['name']).toSet();
+      expect(columns, contains('absent_unit_members'));
+    } finally {
+      await database.close();
+      await directory.delete(recursive: true);
+    }
+  });
 }

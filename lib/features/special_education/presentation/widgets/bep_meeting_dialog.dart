@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../settings/domain/school_staff.dart';
-import '../../../settings/presentation/school_staff_provider.dart';
 import '../../../students/domain/student.dart';
 import '../../../teachers/domain/teacher.dart';
+import '../../data/bep_meeting_pdf.dart';
 import '../../domain/bep_meeting.dart';
+import '../../domain/bep_unit_member.dart';
 import '../../domain/student_subject_need.dart';
 import '../bep_meetings_provider.dart';
+import '../bep_unit_members_provider.dart';
 import '../student_subject_needs_provider.dart';
 import 'bep_subject_decisions_section.dart';
 
@@ -57,7 +58,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     'Veli Katılımı',
     'Öğretmenler',
     'Gündem Maddeleri',
-    'Alınan Kararlar',
+    'Gündem Görüşmeleri ve Kararlar',
   ];
 
   int? _studentId;
@@ -65,12 +66,17 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   final Set<String> _selectedParents = {};
   final Set<String> _selectedStaff = {};
   final Set<int> _teacherIds = {};
+  List<BepUnitMember> _unitMembers = const [];
+  final Set<String> _absentUnitKeys = {};
+  final Map<String, String> _absentReasons = {};
+  bool _unitSynced = false;
   final List<String> _agendaItems = [...bepMeetingAgendaItems];
   final Set<String> _selectedAgendaItems = {...bepMeetingAgendaItems};
-  final List<String> _decisionItems = [...bepMeetingDecisionItems];
-  final Set<String> _selectedDecisions = {};
+
+  /// Seçilen her gündem maddesi için karar/not alanı.
+  /// Key: gündem maddesi metni, Value: o madde için TextEditingController.
+  final Map<String, TextEditingController> _decisionControllers = {};
   final TextEditingController _agendaController = TextEditingController();
-  final TextEditingController _decisionController = TextEditingController();
   int _step = 0;
   bool _saving = false;
 
@@ -79,9 +85,78 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   Student? get _selectedStudent =>
       widget.students.where((student) => student.id == _studentId).firstOrNull;
 
+  /// Birim üyelerini varsayılan katılımcı olarak ekler; kayıtlı katılmama
+  /// durumları varsa geri yükler.
+  void _applyUnitMembers(List<BepUnitMember> members) {
+    _unitSynced = true;
+    _unitMembers = members;
+    final meeting = widget.initialMeeting;
+    for (final member in members) {
+      final saved = meeting?.absentUnitMembers.firstWhere(
+        (entry) => entry.startsWith('${member.name} ('),
+        orElse: () => '',
+      );
+      final savedAbsence = saved ?? '';
+      if (savedAbsence.isNotEmpty) {
+        _absentUnitKeys.add(member.key);
+        _absentReasons[member.key] =
+            RegExp(r'\(([^)]+)\)$').firstMatch(savedAbsence)?.group(1) ??
+            'Raporlu';
+      } else {
+        _addUnitMemberToParticipants(member);
+      }
+    }
+  }
+
+  void _addUnitMemberToParticipants(BepUnitMember member) {
+    switch (member.type) {
+      case BepUnitMemberType.parent:
+        _selectedParents.add(member.name);
+      case BepUnitMemberType.president:
+      case BepUnitMemberType.counselor:
+        _selectedStaff.add(member.name);
+      case BepUnitMemberType.homeroom:
+      case BepUnitMemberType.teacher:
+        if (member.refId != null) _teacherIds.add(member.refId!);
+    }
+  }
+
+  void _toggleUnitAttendance(BepUnitMember member, bool? attending) {
+    setState(() {
+      if (attending == true) {
+        _absentUnitKeys.remove(member.key);
+        _absentReasons.remove(member.key);
+        _addUnitMemberToParticipants(member);
+      } else {
+        _absentUnitKeys.add(member.key);
+        _absentReasons.putIfAbsent(member.key, () => 'Raporlu');
+        switch (member.type) {
+          case BepUnitMemberType.parent:
+            _selectedParents.remove(member.name);
+          case BepUnitMemberType.president:
+          case BepUnitMemberType.counselor:
+            _selectedStaff.remove(member.name);
+          case BepUnitMemberType.homeroom:
+          case BepUnitMemberType.teacher:
+            if (member.refId != null) _teacherIds.remove(member.refId!);
+        }
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    // Varsayılan gündem maddeleri için controller'ları öneri metinleriyle
+    // başlat. Düzenlemede kaydedilmiş kararlar bunların üzerine yazılır.
+    for (var i = 0; i < bepMeetingAgendaItems.length; i++) {
+      final item = bepMeetingAgendaItems[i];
+      final hint = i < bepMeetingDecisionHints.length
+          ? bepMeetingDecisionHints[i]
+          : '';
+      _decisionControllers[item] = TextEditingController(text: hint);
+    }
+
     final meeting = widget.initialMeeting;
     if (meeting != null) {
       _studentId = meeting.studentId;
@@ -94,20 +169,36 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
       _selectedAgendaItems
         ..clear()
         ..addAll(meeting.agendaItems);
-      _decisionItems.addAll(
-        meeting.decisions.where((item) => !_decisionItems.contains(item)),
-      );
-      _selectedDecisions.addAll(meeting.decisions);
+      // Kaydedilmiş kararları: decisions[i] → agendaItems[i]'nin kararı.
+      for (var i = 0; i < meeting.agendaItems.length; i++) {
+        final agendaItem = meeting.agendaItems[i];
+        final decision = i < meeting.decisions.length
+            ? meeting.decisions[i]
+            : '';
+        final controller = _decisionControllers.putIfAbsent(
+          agendaItem,
+          () => TextEditingController(),
+        );
+        controller.text = decision;
+      }
       _meetingDate = DateTime.tryParse(meeting.meetingDate) ?? DateTime.now();
     } else {
       _studentId = widget.initialStudentId ?? widget.students.firstOrNull?.id;
+    }
+
+    final studentId = _studentId;
+    if (studentId != null) {
+      final members = ref.read(bepUnitMembersProvider(studentId)).valueOrNull;
+      if (members != null && members.isNotEmpty) _applyUnitMembers(members);
     }
   }
 
   @override
   void dispose() {
     _agendaController.dispose();
-    _decisionController.dispose();
+    for (final ctrl in _decisionControllers.values) {
+      ctrl.dispose();
+    }
     super.dispose();
   }
 
@@ -130,31 +221,16 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     return before + 1;
   }
 
-  List<({String key, String label, String name})> get _guardianOptions {
-    final student = _selectedStudent;
-    if (student == null) return const [];
-    final options = <({String key, String label, String name})>[];
-    final mother = _joinName(student.motherName, student.motherSurname);
-    if (mother.isNotEmpty) {
-      options.add((key: 'mother', label: 'Anne', name: mother));
-    }
-    final father = _joinName(student.fatherName, student.fatherSurname);
-    if (father.isNotEmpty) {
-      options.add((key: 'father', label: 'Baba', name: father));
-    }
-    // Daha önce kaydedilmiş ama listede görünmeyen veli adlarını koru.
-    for (final name in _selectedParents) {
-      if (!options.any((option) => option.name == name)) {
-        options.add((key: 'extra_$name', label: 'Veli', name: name));
-      }
-    }
-    return options;
-  }
-
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final studentId = _studentId;
+    ref.listen(bepUnitMembersProvider(studentId ?? 0), (_, next) {
+      final members = next.valueOrNull;
+      if (!_unitSynced && studentId != null && members != null) {
+        _applyUnitMembers(members);
+      }
+    });
     final studentSubjects = studentId == null
         ? const <StudentSubjectNeed>[]
         : ref.watch(studentSubjectNeedsProvider(studentId)).valueOrNull ??
@@ -337,60 +413,54 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   );
 
   Widget _guardianStep() {
-    final options = _guardianOptions;
-    final staff =
-        ref.watch(schoolStaffProvider).valueOrNull ?? const <SchoolStaff>[];
-
     return ListView(
       key: const Key('bep_meeting_step_guardians'),
       children: [
         Text(
-          'Toplantıya katılan veliyi seçin. Anne ve baba birlikte veya tek '
-          'başına seçilebilir.',
+          'Toplantıya katılanlar BEP geliştirme biriminden otomatik gelir. '
+          'Katılmayanları işaretleyip nedenini seçin.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (options.isEmpty)
+        if (_unitMembers.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: AppSpacing.sm),
             child: Text(
-              'Öğrencinin anne/baba bilgileri girilmemiş.',
-              key: Key('bep_meeting_no_guardians'),
+              'Bu öğrenci için BEP geliştirme birimi tanımlanmadı.',
+              key: Key('bep_meeting_no_unit_members'),
             ),
           )
         else
-          for (final option in options)
+          for (final member in _unitMembers) ...[
             CheckboxListTile(
-              key: Key('bep_meeting_parent_${option.key}'),
+              key: Key('bep_unit_attendance_${member.key}'),
               contentPadding: EdgeInsets.zero,
-              value: _selectedParents.contains(option.name),
-              title: Text('${option.label} · ${option.name}'),
-              onChanged: (selected) => _toggleParent(option.name, selected),
+              value: !_absentUnitKeys.contains(member.key),
+              title: Text('${member.name} · ${member.roleLabel}'),
+              onChanged: (selected) => _toggleUnitAttendance(member, selected),
             ),
-        const Divider(height: AppSpacing.xl),
-        Text(
-          'Toplantıya katılan idareci ve psikolojik danışmanı seçin. Bu kişiler '
-          'Ayarlar sayfasındaki idari kadrodan gelir.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (staff.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text(
-              'Ayarlar sayfasından idareci veya psikolojik danışman ekleyebilirsiniz.',
-              key: Key('bep_meeting_no_staff'),
-            ),
-          )
-        else
-          for (final member in staff)
-            CheckboxListTile(
-              key: Key('bep_meeting_staff_${member.id}'),
-              contentPadding: EdgeInsets.zero,
-              value: _selectedStaff.contains(member.fullName),
-              title: Text('${member.role.label} · ${member.fullName}'),
-              onChanged: (selected) => _toggleStaff(member.fullName, selected),
-            ),
+            if (_absentUnitKeys.contains(member.key))
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.lg,
+                  bottom: AppSpacing.xs,
+                ),
+                child: DropdownButtonFormField<String>(
+                  key: Key('bep_unit_absence_reason_${member.key}'),
+                  initialValue: _absentReasons[member.key] ?? 'Raporlu',
+                  decoration: const InputDecoration(
+                    labelText: 'Katılmama nedeni',
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Raporlu', child: Text('Raporlu')),
+                    DropdownMenuItem(value: 'İzinli', child: Text('İzinli')),
+                  ],
+                  onChanged: (value) => setState(
+                    () => _absentReasons[member.key] = value ?? 'Raporlu',
+                  ),
+                ),
+              ),
+          ],
       ],
     );
   }
@@ -479,40 +549,179 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     ],
   );
 
-  Widget _decisionStep(List<StudentSubjectNeed> studentSubjects) => ListView(
-    key: const Key('bep_meeting_step_decisions'),
-    children: [
-      Text(
-        'Toplantıda alınan kararları seçin.',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      for (var index = 0; index < _decisionItems.length; index++)
-        CheckboxListTile(
-          key: Key('bep_meeting_decision_$index'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _selectedDecisions.contains(_decisionItems[index]),
-          title: Text('${index + 1}. ${_decisionItems[index]}'),
-          onChanged: (selected) => setState(() {
-            if (selected == true) {
-              _selectedDecisions.add(_decisionItems[index]);
-            } else {
-              _selectedDecisions.remove(_decisionItems[index]);
-            }
-          }),
+  Widget _decisionStep(List<StudentSubjectNeed> studentSubjects) {
+    // Sadece seçili gündem maddelerini göster (sırayla).
+    final selectedOrdered = [
+      for (final item in _agendaItems)
+        if (_selectedAgendaItems.contains(item)) item,
+    ];
+
+    return ListView(
+      key: const Key('bep_meeting_step_decisions'),
+      children: [
+        Text(
+          'Her gündem maddesi için görüşme sonucu veya alınan kararı yazın.',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-      _itemInput(
-        key: const Key('bep_meeting_decision_input'),
-        controller: _decisionController,
-        hintText: 'Yeni karar',
-        onAdd: _addDecision,
-      ),
-      if (studentSubjects.isNotEmpty) ...[
-        const Divider(height: AppSpacing.xl),
-        BepSubjectDecisionsSection(needs: studentSubjects),
+        const SizedBox(height: AppSpacing.sm),
+        for (var i = 0; i < selectedOrdered.length; i++) ...[
+          _agendaDecisionCard(
+            index: i,
+            agendaItem: selectedOrdered[i],
+            studentSubjects: studentSubjects,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
       ],
-    ],
-  );
+    );
+  }
+
+  Widget _agendaDecisionCard({
+    required int index,
+    required String agendaItem,
+    required List<StudentSubjectNeed> studentSubjects,
+  }) {
+    final ctrl = _decisionControllers.putIfAbsent(
+      agendaItem,
+      () => TextEditingController(),
+    );
+    final studentMeasures = _selectedStudent?.schoolAndClassroomMeasures;
+    final noExtraMeasures = hasNoExtraMeasures(studentMeasures);
+    final measureItems = noExtraMeasures
+        ? const <String>[]
+        : parseBepMeasures(studentMeasures);
+    final hintIndex = bepMeetingAgendaItems.indexOf(agendaItem);
+    final hintText =
+        hintIndex >= 0 && hintIndex < bepMeetingDecisionHints.length
+        ? bepMeetingDecisionHints[hintIndex]
+        : 'Bu gündem maddesi için alınan kararı yazın...';
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${index + 1}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  agendaItem,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            key: Key('bep_decision_field_$index'),
+            controller: ctrl,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(
+                color: Theme.of(context).hintColor.withValues(alpha: 0.7),
+                fontSize: 12,
+              ),
+              isDense: true,
+            ),
+          ),
+          if (agendaItem == bepMeasuresAgendaItem &&
+              (noExtraMeasures || measureItems.isNotEmpty))
+            Padding(
+              key: Key('bep_agenda_measures_$index'),
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: noExtraMeasures
+                  ? Text(
+                      bepNoExtraMeasuresText,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          bepMeasuresIntroText,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        for (final measure in measureItems)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              '• $measure',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          if (agendaItem == bepRollCallAgendaItem)
+            ...(() {
+              final absent = [
+                for (final member in _unitMembers)
+                  if (_absentUnitKeys.contains(member.key))
+                    '${member.name} (${_absentReasons[member.key] ?? 'Raporlu'})',
+              ];
+              final text = buildBepAbsenceExplanation(absent);
+              if (text.isEmpty) return const <Widget>[SizedBox.shrink()];
+              return <Widget>[
+                Padding(
+                  key: const Key('bep_agenda_absence'),
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    text,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ];
+            })(),
+          if (agendaItem == bepSubjectNeedsAgendaItem &&
+              studentSubjects.isNotEmpty)
+            Padding(
+              key: Key('bep_agenda_subject_needs_$index'),
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: BepSubjectDecisionsSection(
+                needs: studentSubjects,
+                embedded: true,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _itemInput({
     required Key key,
@@ -538,43 +747,14 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     ],
   );
 
-  void _toggleParent(String name, bool? selected) {
-    setState(() {
-      if (selected == true) {
-        _selectedParents.add(name);
-      } else {
-        _selectedParents.remove(name);
-      }
-    });
-  }
-
-  void _toggleStaff(String name, bool? selected) {
-    setState(() {
-      if (selected == true) {
-        _selectedStaff.add(name);
-      } else {
-        _selectedStaff.remove(name);
-      }
-    });
-  }
-
   void _addAgendaItem() {
     final item = _agendaController.text.trim();
     if (item.isEmpty || _agendaItems.contains(item)) return;
     setState(() {
       _agendaItems.add(item);
       _selectedAgendaItems.add(item);
+      _decisionControllers.putIfAbsent(item, () => TextEditingController());
       _agendaController.clear();
-    });
-  }
-
-  void _addDecision() {
-    final item = _decisionController.text.trim();
-    if (item.isEmpty || _decisionItems.contains(item)) return;
-    setState(() {
-      _decisionItems.add(item);
-      _selectedDecisions.add(item);
-      _decisionController.clear();
     });
   }
 
@@ -600,12 +780,18 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
         for (final item in _agendaItems)
           if (_selectedAgendaItems.contains(item)) item,
       ];
+      // Her gündem maddesinin kararını aynı sırayla kaydet.
       final decisions = [
-        for (final item in _decisionItems)
-          if (_selectedDecisions.contains(item)) item,
+        for (final item in agendaItems)
+          _decisionControllers[item]?.text.trim() ?? '',
       ];
       final parentAttendees = _selectedParents.toList();
       final staffAttendees = _selectedStaff.toList();
+      final absentUnitMembers = [
+        for (final member in _unitMembers)
+          if (_absentUnitKeys.contains(member.key))
+            '${member.name} (${_absentReasons[member.key] ?? 'Raporlu'})',
+      ];
       final meeting = widget.initialMeeting;
       if (meeting == null) {
         await notifier.addMeeting(
@@ -616,6 +802,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           decisions: decisions,
           parentAttendees: parentAttendees,
           staffAttendees: staffAttendees,
+          absentUnitMembers: absentUnitMembers,
         );
       } else {
         await notifier.updateMeeting(
@@ -627,6 +814,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           decisions: decisions,
           parentAttendees: parentAttendees,
           staffAttendees: staffAttendees,
+          absentUnitMembers: absentUnitMembers,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -640,11 +828,6 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  static String _joinName(String? name, String? surname) => [
-    name,
-    surname,
-  ].where((value) => value?.trim().isNotEmpty ?? false).join(' ').trim();
 
   static String _formatIso(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../classes/presentation/classes_provider.dart';
 import '../../../classes/domain/school_class.dart';
+import '../../../special_education/domain/bep_meeting.dart';
 import '../../domain/student.dart';
 import '../students_provider.dart';
 
@@ -402,14 +403,33 @@ class _StudentInfoSectionEditorState
           children: [
             _answerField('preschoolEducation', 'Okul öncesi eğitim almış mı?'),
             _answerField('hasSpecialEducation', 'Özel eğitim öğrencisi mi?'),
-            if (_answers['hasSpecialEducation'] == true)
-              _textField(
-                'schoolAndClassroomMeasures',
-                'Öğrenciye Yönelik Okul ve Sınıf İçinde Alınacak Tedbirler',
-                maxLines: 3,
-                hintText:
-                    'Örnek: Ön sırada oturtulması, sınavlarda ek süre verilmesi...',
+            if (_answers['hasSpecialEducation'] == true) ...[
+              CheckboxListTile(
+                key: const Key('no_extra_measures_checkbox'),
+                contentPadding: EdgeInsets.zero,
+                value: hasNoExtraMeasures(
+                  _text['schoolAndClassroomMeasures']?.text,
+                ),
+                title: const Text(bepNoExtraMeasuresText),
+                onChanged: (selected) {
+                  setState(() {
+                    _text['schoolAndClassroomMeasures']!.text = selected == true
+                        ? bepNoExtraMeasuresText
+                        : '';
+                  });
+                },
               ),
+              if (!hasNoExtraMeasures(
+                _text['schoolAndClassroomMeasures']?.text,
+              ))
+                _textField(
+                  'schoolAndClassroomMeasures',
+                  'Öğrenciye Yönelik Okul ve Sınıf İçinde Alınacak Tedbirler',
+                  maxLines: 3,
+                  hintText:
+                      'Örnek: Ön sırada oturtulması, sınavlarda ek süre verilmesi...',
+                ),
+            ],
             _answerField(
               'hasRecentMoveOrSchoolChange',
               'Yakın zamanda taşınmış mı / okul değiştirmiş mi?',
@@ -790,8 +810,8 @@ class _StudentInfoSectionEditorState
             : _student.householdMembers,
         schoolAndClassroomMeasures: isEducation
             ? (_answers['hasSpecialEducation'] == true
-                ? _value('schoolAndClassroomMeasures')
-                : null)
+                  ? sanitizeBepMeasures(_value('schoolAndClassroomMeasures'))
+                  : null)
             : _student.schoolAndClassroomMeasures,
       );
       await ref.read(studentsProvider.notifier).updateStudent(updated);

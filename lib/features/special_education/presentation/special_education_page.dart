@@ -9,11 +9,10 @@ import '../../students/presentation/students_provider.dart';
 import '../../teachers/presentation/teachers_provider.dart';
 import '../domain/bep_meeting.dart';
 import 'special_education_student_profile_page.dart';
-import 'student_subject_needs_provider.dart';
+import 'widgets/bep_meeting_agenda_view.dart';
 import 'widgets/bep_meeting_preview_dialog.dart';
 import 'bep_meetings_provider.dart';
 import 'widgets/bep_meeting_dialog.dart';
-import 'widgets/bep_subject_decisions_section.dart';
 
 class SpecialEducationPage extends ConsumerWidget {
   const SpecialEducationPage({super.key});
@@ -176,58 +175,23 @@ class SpecialEducationPage extends ConsumerWidget {
                             value: meeting.teacherNames.join(', '),
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          for (
-                            var index = 0;
-                            index < meeting.agendaItems.length;
-                            index++
-                          )
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.xs,
-                                ),
-                                child: Text(
-                                  '${index + 1}. ${meeting.agendaItems[index]}',
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('Alınan Kararlar', style: textTheme.titleSmall),
-                          if (meeting.decisions.isEmpty)
-                            const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text('Karar kaydı bulunmuyor.'),
-                            )
-                          else
-                            for (
-                              var index = 0;
-                              index < meeting.decisions.length;
-                              index++
-                            )
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: AppSpacing.xs,
-                                  ),
-                                  child: Text(
-                                    '${index + 1}. ${meeting.decisions[index]}',
-                                  ),
-                                ),
-                              ),
-                          const SizedBox(height: AppSpacing.sm),
-                          BepSubjectDecisionsSection(
-                            needs:
-                                ref
-                                    .watch(
-                                      studentSubjectNeedsProvider(
-                                        meeting.studentId,
-                                      ),
+                          BepMeetingAgendaView(
+                            meeting: meeting,
+                            measures:
+                                (specialStudents ?? const <Student>[])
+                                    .where(
+                                      (student) =>
+                                          student.id == meeting.studentId,
                                     )
-                                    .valueOrNull ??
-                                const [],
+                                    .map(
+                                      (student) =>
+                                          student.schoolAndClassroomMeasures ??
+                                          '',
+                                    )
+                                    .firstOrNull ??
+                                '',
                           ),
+                          const SizedBox(height: AppSpacing.sm),
                         ],
                       ),
                   ],

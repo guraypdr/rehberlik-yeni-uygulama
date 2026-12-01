@@ -5,7 +5,9 @@ import 'package:rehberlik_app/core/providers/session_provider.dart';
 import 'package:rehberlik_app/features/settings/domain/school_staff.dart';
 import 'package:rehberlik_app/features/settings/presentation/school_staff_provider.dart';
 import 'package:rehberlik_app/features/special_education/domain/bep_meeting.dart';
+import 'package:rehberlik_app/features/special_education/domain/bep_unit_member.dart';
 import 'package:rehberlik_app/features/special_education/domain/student_subject_need.dart';
+import 'package:rehberlik_app/features/special_education/presentation/bep_unit_members_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/bep_meetings_provider.dart';
 import 'package:rehberlik_app/features/special_education/presentation/special_education_page.dart';
 import 'package:rehberlik_app/features/special_education/presentation/special_education_student_profile_page.dart';
@@ -112,6 +114,11 @@ void main() {
   testWidgets('öğrenci profilinden ders ihtiyaçları diyaloğu açılır', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     const student = Student(
       id: 21,
       classId: 2,
@@ -213,6 +220,33 @@ void main() {
                 ),
               ]),
             ),
+            bepUnitMembersProvider.overrideWith(
+              () => _UnitMembersNotifier(const [
+                BepUnitMember(
+                  studentId: 1,
+                  key: 'parent_mother',
+                  type: BepUnitMemberType.parent,
+                  name: 'Fatma Kaya',
+                  roleLabel: 'Öğrenci Velisi',
+                ),
+                BepUnitMember(
+                  studentId: 1,
+                  key: 'counselor_8',
+                  type: BepUnitMemberType.counselor,
+                  refId: 8,
+                  name: 'Elif Şahin',
+                  roleLabel: 'Psikolojik Danışman',
+                ),
+                BepUnitMember(
+                  studentId: 1,
+                  key: 'teacher_5',
+                  type: BepUnitMemberType.teacher,
+                  refId: 5,
+                  name: 'Zeynep Arı',
+                  roleLabel: 'Ders Öğretmeni',
+                ),
+              ]),
+            ),
           ],
           child: const MaterialApp(
             home: Scaffold(body: SpecialEducationPage()),
@@ -242,26 +276,16 @@ void main() {
         find.byKey(const Key('bep_meeting_step_guardians')),
         findsOneWidget,
       );
-      expect(find.text('Anne · Fatma Kaya'), findsOneWidget);
-      expect(find.text('Baba · Hasan Kaya'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bep_meeting_parent_mother')));
-      await tester.pumpAndSettle();
-      await _scrollToDialog(
-        tester,
-        'bep_meeting_step_guardians',
-        'bep_meeting_staff_8',
-      );
-      expect(find.text('Okul Müdürü · Ahmet Yılmaz'), findsOneWidget);
-      expect(find.text('Psikolojik Danışman · Elif Şahin'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bep_meeting_staff_8')));
-      await tester.pumpAndSettle();
+      expect(find.text('Fatma Kaya · Öğrenci Velisi'), findsOneWidget);
+      expect(find.text('Elif Şahin · Psikolojik Danışman'), findsOneWidget);
+      expect(find.text('Zeynep Arı · Ders Öğretmeni'), findsOneWidget);
       await tester.tap(find.byKey(const Key('bep_meeting_continue')));
       await tester.pumpAndSettle();
 
       // 3. Adım: Öğretmen seçimi.
       expect(find.byKey(const Key('bep_meeting_teacher_5')), findsOneWidget);
       expect(find.byKey(const Key('bep_meeting_teacher_6')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bep_meeting_teacher_5')));
+      await tester.tap(find.byKey(const Key('bep_meeting_teacher_6')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bep_meeting_continue')));
       await tester.pumpAndSettle();
@@ -289,7 +313,7 @@ void main() {
       await tester.tap(find.byKey(const Key('bep_meeting_continue')));
       await tester.pumpAndSettle();
 
-      // 5. Adım: Alınan kararlar.
+      // 5. Adım: her gündem maddesi için karar alanları.
       expect(
         find.byKey(const Key('bep_meeting_step_decisions')),
         findsOneWidget,
@@ -297,32 +321,30 @@ void main() {
       await _scrollToDialog(
         tester,
         'bep_meeting_step_decisions',
-        'bep_meeting_decision_0',
-      );
-      await tester.tap(find.byKey(const Key('bep_meeting_decision_0')));
-      await tester.pumpAndSettle();
-      await _scrollToDialog(
-        tester,
-        'bep_meeting_step_decisions',
-        'bep_meeting_decision_input',
+        'bep_decision_field_7',
       );
       await tester.enterText(
-        find.byKey(const Key('bep_meeting_decision_input')),
+        find.byKey(const Key('bep_decision_field_7')),
         'Ek karar',
       );
-      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bep_meeting_save')));
       await tester.pumpAndSettle();
 
       expect(meetingsNotifier.studentId, 1);
-      expect(meetingsNotifier.teacherIds, [5]);
+      expect(meetingsNotifier.teacherIds, [5, 6]);
       expect(meetingsNotifier.parentAttendees, ['Fatma Kaya']);
       expect(meetingsNotifier.staffAttendees, ['Elif Şahin']);
-      expect(meetingsNotifier.agendaItems, hasLength(6));
+      expect(meetingsNotifier.agendaItems, hasLength(8));
       expect(meetingsNotifier.agendaItems, contains('Ek gündem maddesi'));
       expect(meetingsNotifier.decisions, [
-        bepMeetingDecisionItems[0],
+        bepMeetingDecisionHints[0],
+        bepMeetingDecisionHints[1],
+        bepMeetingDecisionHints[2],
+        bepMeetingDecisionHints[3],
+        bepMeetingDecisionHints[4],
+        bepMeetingDecisionHints[6],
+        bepMeetingDecisionHints[7],
         'Ek karar',
       ]);
       expect(
@@ -419,7 +441,7 @@ void main() {
         meetingDate: '2026-03-15',
         teacherIds: [5],
         agendaItems: [bepMeetingAgendaItems.first, 'Ek gündem'],
-        decisions: [bepMeetingDecisionItems.first, 'Ek karar'],
+        decisions: [bepMeetingDecisionHints[0], 'Ek karar'],
       ),
     ]);
     const students = [
@@ -488,7 +510,7 @@ void main() {
     expect(notifier.teacherIds, [5, 6]);
     expect(notifier.meetingDate, '2026-03-15');
     expect(notifier.agendaItems, [bepMeetingAgendaItems.first, 'Ek gündem']);
-    expect(notifier.decisions, [bepMeetingDecisionItems.first, 'Ek karar']);
+    expect(notifier.decisions, [bepMeetingDecisionHints[0], 'Ek karar']);
   });
 
   testWidgets(
@@ -612,6 +634,15 @@ class _SchoolStaffNotifier extends SchoolStaffNotifier {
   Future<List<SchoolStaff>> build() async => staff;
 }
 
+class _UnitMembersNotifier extends BepUnitMembersNotifier {
+  _UnitMembersNotifier(this.members);
+
+  final List<BepUnitMember> members;
+
+  @override
+  Future<List<BepUnitMember>> build(int studentId) async => members;
+}
+
 class _MeetingsNotifier extends BepMeetingsNotifier {
   _MeetingsNotifier([this.initialMeetings = const []]);
 
@@ -644,6 +675,7 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     required List<String> decisions,
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
+    List<String> absentUnitMembers = const [],
   }) async {
     this.studentId = studentId;
     this.teacherIds = teacherIds;
@@ -683,6 +715,7 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     required List<String> decisions,
     List<String> parentAttendees = const [],
     List<String> staffAttendees = const [],
+    List<String> absentUnitMembers = const [],
   }) async {
     updatedMeetingId = meetingId;
     this.studentId = studentId;
