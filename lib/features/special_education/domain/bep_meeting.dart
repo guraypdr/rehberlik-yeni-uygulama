@@ -124,7 +124,7 @@ const bepMeetingDecisionHints = <String>[
   'Toplantıya katılan tüm üyelerin hazır bulunduğu görülmüş ve toplantı başlamıştır.',
   'Öğrencinin, RAM Özel Eğitim Değerlendirme Kurulu Raporu doğrultusunda tam zamanlı kaynaştırma/bütünleştirme yoluyla eğitim almasına ve öğrencinin eğitim ihtiyaçları doğrultusunda BEP hazırlanmasına karar verilmiştir.',
   'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirler görüşülmüş ve karara bağlanmıştır.',
-  'Ders öğretmenlerinin öğrencinin eğitsel performansına ilişkin değerlendirmeleri dinlenmiştir.',
+  'Öğrencinin eğitsel performansı aşağıdaki tabloda belirtilmiştir.',
   'Öğrenci ve aile beklentileri dinlenerek kayıt altına alınmıştır.',
   'Öğrencinin destek eğitim ihtiyaçları değerlendirilerek gerekli planlamalar yapılmıştır.',
   'Öğrencinin gelişimine yönelik aile bilgilendirme süreci planlanmıştır.',

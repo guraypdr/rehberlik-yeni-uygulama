@@ -227,14 +227,6 @@ class _PerformanceTable extends StatelessWidget {
           2: FlexColumnWidth(1.4),
         },
         children: [
-          TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
-            children: [
-              cell('Değerlendirme kriteri', bold: true),
-              cell('Örnek performans ifadesi', bold: true),
-              cell('Cevap', bold: true),
-            ],
-          ),
           for (final section in sections.entries) ...[
             TableRow(
               decoration: const BoxDecoration(color: Color(0xFFE2E8F0)),
@@ -281,7 +273,10 @@ class _FamilyPlanTable extends StatelessWidget {
       children: [
         TableRow(
           decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
-          children: [cell('Sıklık', bold: true), cell('Yol', bold: true)],
+          children: [
+            cell('Bilgilendirme sıklığı', bold: true),
+            cell('Bilgilendirme yöntemi', bold: true),
+          ],
         ),
         for (final plan in plans)
           TableRow(

@@ -380,14 +380,6 @@ class BepMeetingPdf {
           2: pw.FlexColumnWidth(1.4),
         },
         children: [
-          pw.TableRow(
-            decoration: const pw.BoxDecoration(color: PdfColors.grey300),
-            children: [
-              cell('Değerlendirme kriteri', bold: true),
-              cell('Örnek performans ifadesi', bold: true),
-              cell('Cevap', bold: true),
-            ],
-          ),
           for (final section in sections.entries) ...[
             pw.TableRow(
               decoration: const pw.BoxDecoration(color: PdfColors.grey200),
@@ -435,7 +427,10 @@ class BepMeetingPdf {
         children: [
           pw.TableRow(
             decoration: const pw.BoxDecoration(color: PdfColors.grey300),
-            children: [cell('Sıklık', bold: true), cell('Yol', bold: true)],
+            children: [
+              cell('Bilgilendirme sıklığı', bold: true),
+              cell('Bilgilendirme yöntemi', bold: true),
+            ],
           ),
           for (final plan in plans)
             pw.TableRow(

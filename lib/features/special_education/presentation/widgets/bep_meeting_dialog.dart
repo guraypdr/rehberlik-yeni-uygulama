@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
@@ -738,8 +738,14 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
               const TableRow(
                 decoration: BoxDecoration(color: Color(0xFFF1F5F9)),
                 children: [
-                  Padding(padding: EdgeInsets.all(8), child: Text('Sıklık')),
-                  Padding(padding: EdgeInsets.all(8), child: Text('Yol')),
+                  Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Bilgilendirme sıklığı'),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Bilgilendirme yöntemi'),
+                  ),
                   SizedBox(),
                 ],
               ),
@@ -863,14 +869,6 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
         },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
-          TableRow(
-            decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
-            children: [
-              cell('Değerlendirme kriteri', header: true),
-              cell('Örnek performans ifadesi', header: true),
-              cell('Cevap', header: true),
-            ],
-          ),
           for (final section in sections.entries) ...[
             TableRow(
               decoration: const BoxDecoration(color: Color(0xFFE2E8F0)),
