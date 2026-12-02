@@ -63,13 +63,28 @@ class BepMeetingAgendaView extends ConsumerWidget {
                   style: textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.xs),
+                if (index < meeting.conversations.length &&
+                    meeting.conversations[index].trim().isNotEmpty)
+                  Padding(
+                    key: Key('bep_agenda_conversation_$index'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      bottom: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      'Görüşme: ${meeting.conversations[index].trim()}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
                 Padding(
                   key: Key('bep_agenda_decision_$index'),
                   padding: const EdgeInsets.only(left: AppSpacing.lg),
                   child: Text(
                     index < meeting.decisions.length &&
                             meeting.decisions[index].trim().isNotEmpty
-                        ? meeting.decisions[index]
+                        ? 'KARAR: ${meeting.decisions[index].trim()}'
                         : 'Karar kaydı bulunmuyor.',
                     style: textTheme.bodySmall?.copyWith(
                       color: AppColors.textMuted,

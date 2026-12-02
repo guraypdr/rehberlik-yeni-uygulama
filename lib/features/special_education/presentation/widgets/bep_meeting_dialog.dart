@@ -160,10 +160,16 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     // başlat. Düzenlemede kaydedilmiş kararlar bunların üzerine yazılır.
     for (var i = 0; i < bepMeetingAgendaItems.length; i++) {
       final item = bepMeetingAgendaItems[i];
-      final hint = i < bepMeetingDecisionHints.length
+      final isRollCall = item == bepRollCallAgendaItem;
+      final hint = !isRollCall && i < bepMeetingDecisionHints.length
           ? bepMeetingDecisionHints[i]
           : '';
       _decisionControllers[item] = TextEditingController(text: hint);
+      if (isRollCall) {
+        _conversationControllers[item] = TextEditingController(
+          text: bepRollCallConversation,
+        );
+      }
     }
 
     final meeting = widget.initialMeeting;
@@ -609,7 +615,11 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
             key: Key('bep_conversation_field_$index'),
             controller: _conversationControllers.putIfAbsent(
               agendaItem,
-              () => TextEditingController(),
+              () => TextEditingController(
+                text: agendaItem == bepRollCallAgendaItem
+                    ? bepRollCallConversation
+                    : '',
+              ),
             ),
             maxLines: 3,
             decoration: InputDecoration(

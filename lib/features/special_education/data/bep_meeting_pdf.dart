@@ -181,6 +181,9 @@ class BepMeetingPdf {
                 decision: i < meeting.decisions.length
                     ? meeting.decisions[i]
                     : '',
+                conversation: i < meeting.conversations.length
+                    ? meeting.conversations[i]
+                    : '',
               ),
               if (meeting.agendaItems[i] == bepRollCallAgendaItem &&
                   absenceExplanation.isNotEmpty)
@@ -302,14 +305,23 @@ class BepMeetingPdf {
     required int index,
     required String agendaItem,
     required String decision,
+    String conversation = '',
   }) {
     final decisionText = decision.trim().isEmpty
         ? 'Karar kaydı bulunmuyor.'
-        : decision.trim();
+        : 'KARAR: ${decision.trim()}';
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         _numberedItem(index, agendaItem),
+        if (conversation.trim().isNotEmpty)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(left: 26, bottom: 4),
+            child: pw.Text(
+              'Görüşme: ${conversation.trim()}',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
+            ),
+          ),
         pw.Padding(
           padding: const pw.EdgeInsets.only(left: 26, bottom: 6),
           child: pw.Text(

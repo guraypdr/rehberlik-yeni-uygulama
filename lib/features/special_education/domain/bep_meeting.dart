@@ -74,6 +74,10 @@ const String bepSubjectNeedsAgendaItem =
 const String bepAcademicPerformanceAgendaItem =
     'Öğrencinin eğitsel performansının ders öğretmenleri tarafından değerlendirilmesi';
 const String bepRollCallAgendaItem = 'Açılış ve Yoklama';
+
+/// Açılış ve yoklama için görüşme alanına konan varsayılan cümle.
+const String bepRollCallConversation =
+    'Toplantıya katılan tüm üyelerin hazır bulunduğu görülmüş ve toplantı başlamıştır.';
 const String bepNextMeetingAgendaItem =
     'Bir sonraki toplantı tarihinin belirlenmesi';
 const String bepFamilyNotificationAgendaItem =
