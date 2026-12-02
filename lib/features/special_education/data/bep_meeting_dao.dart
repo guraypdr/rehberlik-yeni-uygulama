@@ -27,6 +27,7 @@ class BepMeetingDao {
         m.next_meeting_date,
         m.family_notification_plans,
         m.academic_performance,
+        m.conversations,
         m.created_at,
         COALESCE(
           GROUP_CONCAT(t.name || ' ' || t.surname, '|||'),
@@ -58,6 +59,7 @@ class BepMeetingDao {
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
     Map<String, BepPerformanceAnswer> academicPerformance = const {},
+    List<String> conversations = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -108,6 +110,7 @@ class BepMeetingDao {
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
     Map<String, BepPerformanceAnswer> academicPerformance = const {},
+    List<String> conversations = const [],
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -203,6 +206,7 @@ class BepMeetingDao {
       nextMeetingDate: _parseNullableText(row['next_meeting_date']),
       familyNotificationPlans: _parsePlans(row['family_notification_plans']),
       academicPerformance: _parsePerformance(row['academic_performance']),
+      conversations: _parseStringList(row['conversations']),
       createdAt: row['created_at']! as String,
     );
   }
@@ -215,6 +219,17 @@ class BepMeetingDao {
   static Map<String, Object?> _encodePerformance(
     Map<String, BepPerformanceAnswer> value,
   ) => {for (final e in value.entries) e.key: e.value.storageKey};
+
+  static List<String> _parseStringList(Object? value) {
+    if (value == null) return const [];
+    final raw = (value as String).trim();
+    if (raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List).cast<String>();
+    } on FormatException {
+      return const [];
+    }
+  }
 
   static Map<String, BepPerformanceAnswer> _parsePerformance(Object? value) {
     if (value == null) return const {};

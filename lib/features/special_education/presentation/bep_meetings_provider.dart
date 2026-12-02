@@ -27,6 +27,7 @@ class BepMeetingsNotifier extends AsyncNotifier<List<BepMeeting>> {
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
     Map<String, BepPerformanceAnswer> academicPerformance = const {},
+    List<String> conversations = const [],
   }) async {
     final dao = _dao;
     if (dao == null) {
@@ -44,6 +45,7 @@ class BepMeetingsNotifier extends AsyncNotifier<List<BepMeeting>> {
       nextMeetingDate: nextMeetingDate,
       familyNotificationPlans: familyNotificationPlans,
       academicPerformance: academicPerformance,
+      conversations: conversations,
     );
     state = AsyncValue.data(await dao.fetchAll());
   }
@@ -70,6 +72,7 @@ class BepMeetingsNotifier extends AsyncNotifier<List<BepMeeting>> {
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
     Map<String, BepPerformanceAnswer> academicPerformance = const {},
+    List<String> conversations = const [],
   }) async {
     final dao = _dao;
     if (dao == null) {
@@ -88,6 +91,7 @@ class BepMeetingsNotifier extends AsyncNotifier<List<BepMeeting>> {
       nextMeetingDate: nextMeetingDate,
       familyNotificationPlans: familyNotificationPlans,
       academicPerformance: academicPerformance,
+      conversations: conversations,
     );
     state = AsyncValue.data(await dao.fetchAll());
   }

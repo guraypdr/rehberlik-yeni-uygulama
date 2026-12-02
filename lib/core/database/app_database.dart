@@ -15,7 +15,7 @@ class AppDatabase {
   /// Veritabanı bağlantısına doğrudan erişim (DAO'lar için).
   Database get db => _db;
 
-  static const int _currentVersion = 25;
+  static const int _currentVersion = 26;
 
   /// Verilen dosya yolunda veritabanını açar; yoksa oluşturur.
   static Future<AppDatabase> open(String path) async {
@@ -215,6 +215,17 @@ class AppDatabase {
           !columns.contains('family_notification_plans')) {
         await db.execute(
           "ALTER TABLE bep_meetings ADD COLUMN family_notification_plans "
+          "TEXT NOT NULL DEFAULT '[]'",
+        );
+      }
+    }
+    if (oldVersion < 26) {
+      final columns = (await db.rawQuery(
+        'PRAGMA table_info(bep_meetings)',
+      )).map((row) => row['name'] as String).toSet();
+      if (columns.isNotEmpty && !columns.contains('conversations')) {
+        await db.execute(
+          "ALTER TABLE bep_meetings ADD COLUMN conversations "
           "TEXT NOT NULL DEFAULT '[]'",
         );
       }
@@ -571,6 +582,7 @@ class AppDatabase {
         next_meeting_date TEXT,
         family_notification_plans TEXT NOT NULL DEFAULT '[]',
         academic_performance TEXT NOT NULL DEFAULT '{}',
+        conversations TEXT NOT NULL DEFAULT '[]',
         created_at TEXT NOT NULL
       )
     ''');

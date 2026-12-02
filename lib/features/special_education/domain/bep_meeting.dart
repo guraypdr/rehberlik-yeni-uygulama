@@ -25,6 +25,7 @@ class BepMeeting {
     this.nextMeetingDate,
     this.familyNotificationPlans = const [],
     this.academicPerformance = const {},
+    this.conversations = const [],
   });
 
   final int id;
@@ -58,6 +59,9 @@ class BepMeeting {
 
   /// Eğitsel performans değerlendirmesi: kriter anahtarı → cevap.
   final Map<String, BepPerformanceAnswer> academicPerformance;
+
+  /// Gerçekleştirilen görüşmeler (agenda ile sıralı).
+  final List<String> conversations;
   final String createdAt;
 }
 

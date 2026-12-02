@@ -76,6 +76,12 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   /// Seçilen her gündem maddesi için karar/not alanı.
   /// Key: gündem maddesi metni, Value: o madde için TextEditingController.
   final Map<String, TextEditingController> _decisionControllers = {};
+
+  /// Gerçekleştirilen görüşme alanı (gündem başına, boş metin).
+  final Map<String, TextEditingController> _conversationControllers = {};
+
+  /// Birincil karara ek olarak, ayrı ayrı eklenen kararlar (gündem başına).
+  final Map<String, List<TextEditingController>> _extraDecisionControllers = {};
   final TextEditingController _agendaController = TextEditingController();
   DateTime? _nextMeetingDate;
   final List<BepFamilyNotificationPlan> _familyPlans = [];
@@ -204,6 +210,14 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     _agendaController.dispose();
     for (final ctrl in _decisionControllers.values) {
       ctrl.dispose();
+    }
+    for (final ctrl in _conversationControllers.values) {
+      ctrl.dispose();
+    }
+    for (final list in _extraDecisionControllers.values) {
+      for (final ctrl in list) {
+        ctrl.dispose();
+      }
     }
     super.dispose();
   }
@@ -589,6 +603,29 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
+          // Gerçekleştirilen görüşme (boş metin alanı).
+          TextField(
+            inputFormatters: [CapitalizeFirstInputFormatter()],
+            key: Key('bep_conversation_field_$index'),
+            controller: _conversationControllers.putIfAbsent(
+              agendaItem,
+              () => TextEditingController(),
+            ),
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: 'Gerçekleştirilen görüşme',
+              hintText: 'Bu gündem kapsamında yapılan görüşmeleri yazın',
+              hintStyle: TextStyle(
+                color: Theme.of(context).hintColor.withValues(alpha: 0.7),
+                fontSize: 12,
+              ),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Alınan karar(lar): birincil karar + ayrıca eklenenler.
+          Text('Alınan karar', style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: AppSpacing.xs),
           TextField(
             inputFormatters: [CapitalizeFirstInputFormatter()],
             key: Key('bep_decision_field_$index'),
@@ -601,6 +638,44 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
                 fontSize: 12,
               ),
               isDense: true,
+            ),
+          ),
+          ...[
+            for (final (i, extra)
+                in (_extraDecisionControllers[agendaItem] ??
+                        const <TextEditingController>[])
+                    .indexed) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                key: Key('bep_extra_decision_${index}_$i'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      inputFormatters: [CapitalizeFirstInputFormatter()],
+                      controller: extra,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        hintText: 'Ayrı karar',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.remove_circle_outline, size: 18),
+                    onPressed: () => _removeExtraDecision(agendaItem, i),
+                  ),
+                ],
+              ),
+            ],
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: Key('bep_add_decision_$index'),
+              onPressed: () => _addExtraDecision(agendaItem),
+              icon: const Icon(Icons.add),
+              label: const Text('Karar ekle'),
             ),
           ),
           if (agendaItem == bepMeasuresAgendaItem &&
@@ -939,6 +1014,23 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     ],
   );
 
+  void _addExtraDecision(String agendaItem) {
+    setState(() {
+      _extraDecisionControllers
+          .putIfAbsent(agendaItem, () => [])
+          .add(TextEditingController());
+    });
+  }
+
+  void _removeExtraDecision(String agendaItem, int index) {
+    setState(() {
+      final list = _extraDecisionControllers[agendaItem];
+      if (list != null && index < list.length) {
+        list.removeAt(index).dispose();
+      }
+    });
+  }
+
   void _addAgendaItem() {
     final item = _agendaController.text.trim();
     if (item.isEmpty || _agendaItems.contains(item)) return;
@@ -973,9 +1065,20 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
           if (_selectedAgendaItems.contains(item)) item,
       ];
       // Her gündem maddesinin kararını aynı sırayla kaydet.
-      final decisions = [
+      String karar(String item) {
+        final primary = _decisionControllers[item]?.text.trim() ?? '';
+        final extras =
+            (_extraDecisionControllers[item] ?? const <TextEditingController>[])
+                .map((c) => c.text.trim())
+                .where((t) => t.isNotEmpty);
+        return [primary, ...extras].where((t) => t.isNotEmpty).join('\n');
+      }
+
+      final decisions = [for (final item in agendaItems) karar(item)];
+      // Gerçekleştirilen görüşmeleri aynı sırayla kaydet.
+      final conversations = [
         for (final item in agendaItems)
-          _decisionControllers[item]?.text.trim() ?? '',
+          _conversationControllers[item]?.text.trim() ?? '',
       ];
       final parentAttendees = _selectedParents.toList();
       final staffAttendees = _selectedStaff.toList();
@@ -1000,6 +1103,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
               : _formatIso(_nextMeetingDate!),
           familyNotificationPlans: List.of(_familyPlans),
           academicPerformance: Map.of(_performanceAnswers),
+          conversations: conversations,
         );
       } else {
         await notifier.updateMeeting(
@@ -1017,6 +1121,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
               : _formatIso(_nextMeetingDate!),
           familyNotificationPlans: List.of(_familyPlans),
           academicPerformance: Map.of(_performanceAnswers),
+          conversations: conversations,
         );
       }
       if (mounted) Navigator.of(context).pop();
