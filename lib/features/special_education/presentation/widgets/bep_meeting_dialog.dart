@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rehberlik_app/core/validation/capitalize_first_input_formatter.dart';
 
@@ -79,6 +79,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
   final TextEditingController _agendaController = TextEditingController();
   DateTime? _nextMeetingDate;
   final List<BepFamilyNotificationPlan> _familyPlans = [];
+  final Map<String, BepPerformanceAnswer> _performanceAnswers = {};
   int _step = 0;
   bool _saving = false;
 
@@ -186,6 +187,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
       _meetingDate = DateTime.tryParse(meeting.meetingDate) ?? DateTime.now();
       _nextMeetingDate = DateTime.tryParse(meeting.nextMeetingDate ?? '');
       _familyPlans.addAll(meeting.familyNotificationPlans);
+      _performanceAnswers.addAll(meeting.academicPerformance);
     } else {
       _studentId = widget.initialStudentId ?? widget.students.firstOrNull?.id;
     }
@@ -673,6 +675,8 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
             _nextMeetingDateField(index),
           if (agendaItem == bepFamilyNotificationAgendaItem)
             _familyNotificationTable(index),
+          if (agendaItem == bepAcademicPerformanceAgendaItem)
+            _academicPerformanceTable(index),
         ],
       ),
     );
@@ -828,6 +832,90 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
     );
   }
 
+  /// Eğitsel performans değerlendirme tablosu (Evet / Hayır / Gözlemlenmedi).
+  Widget _academicPerformanceTable(int index) {
+    final textTheme = Theme.of(context).textTheme;
+    // Bölüm gruplarını koruyarak listele.
+    final sections = <String, List<BepPerformanceCriterion>>{};
+    for (final item in bepAcademicPerformanceCriteria) {
+      sections.putIfAbsent(item.section, () => []).add(item);
+    }
+
+    Widget cell(String text, {bool header = false}) => Padding(
+      padding: const EdgeInsets.all(6),
+      child: Text(
+        text,
+        style: textTheme.bodySmall?.copyWith(
+          fontWeight: header ? FontWeight.w600 : FontWeight.normal,
+        ),
+      ),
+    );
+
+    return Padding(
+      key: Key('bep_academic_performance_table_$index'),
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Table(
+        border: TableBorder.all(color: Theme.of(context).dividerColor),
+        columnWidths: const {
+          0: FlexColumnWidth(2.4),
+          1: FlexColumnWidth(3),
+          2: FlexColumnWidth(1.4),
+        },
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(
+            decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+            children: [
+              cell('Değerlendirme kriteri', header: true),
+              cell('Örnek performans ifadesi', header: true),
+              cell('Cevap', header: true),
+            ],
+          ),
+          for (final section in sections.entries) ...[
+            TableRow(
+              decoration: const BoxDecoration(color: Color(0xFFE2E8F0)),
+              children: [cell(section.key, header: true), cell(''), cell('')],
+            ),
+            for (final criterion in section.value)
+              TableRow(
+                children: [
+                  cell(criterion.criterion),
+                  cell(criterion.example),
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: DropdownButton<BepPerformanceAnswer>(
+                      key: Key('bep_perf_${criterion.key}'),
+                      isExpanded: true,
+                      value:
+                          _performanceAnswers[criterion.key] ??
+                          BepPerformanceAnswer.gorulenmedi,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (final answer in BepPerformanceAnswer.values)
+                          DropdownMenuItem(
+                            value: answer,
+                            child: Text(
+                              answer.label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _performanceAnswers[criterion.key] = value;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _itemInput({
     required Key key,
     required TextEditingController controller,
@@ -913,6 +1001,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
               ? null
               : _formatIso(_nextMeetingDate!),
           familyNotificationPlans: List.of(_familyPlans),
+          academicPerformance: Map.of(_performanceAnswers),
         );
       } else {
         await notifier.updateMeeting(
@@ -929,6 +1018,7 @@ class _BepMeetingDialogState extends ConsumerState<BepMeetingDialog> {
               ? null
               : _formatIso(_nextMeetingDate!),
           familyNotificationPlans: List.of(_familyPlans),
+          academicPerformance: Map.of(_performanceAnswers),
         );
       }
       if (mounted) Navigator.of(context).pop();

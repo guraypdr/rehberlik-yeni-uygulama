@@ -1,5 +1,7 @@
+import 'bep_academic_performance.dart';
 import 'bep_family_notification_plan.dart';
 
+export 'bep_academic_performance.dart';
 export 'bep_family_notification_plan.dart';
 
 class BepMeeting {
@@ -22,6 +24,7 @@ class BepMeeting {
     this.absentUnitMembers = const [],
     this.nextMeetingDate,
     this.familyNotificationPlans = const [],
+    this.academicPerformance = const {},
   });
 
   final int id;
@@ -52,6 +55,9 @@ class BepMeeting {
 
   /// Öğrencinin gelişimi ile ilgili aile bilgilendirme süreci planı.
   final List<BepFamilyNotificationPlan> familyNotificationPlans;
+
+  /// Eğitsel performans değerlendirmesi: kriter anahtarı → cevap.
+  final Map<String, BepPerformanceAnswer> academicPerformance;
   final String createdAt;
 }
 
@@ -61,6 +67,8 @@ const String bepMeasuresAgendaItem =
     'Öğrenciye yönelik okul ve sınıf içinde alınacak tedbirlerin görüşülmesi';
 const String bepSubjectNeedsAgendaItem =
     'Destek eğitim ihtiyaçlarının değerlendirilmesi';
+const String bepAcademicPerformanceAgendaItem =
+    'Öğrencinin eğitsel performansının ders öğretmenleri tarafından değerlendirilmesi';
 const String bepRollCallAgendaItem = 'Açılış ve Yoklama';
 const String bepNextMeetingAgendaItem =
     'Bir sonraki toplantı tarihinin belirlenmesi';

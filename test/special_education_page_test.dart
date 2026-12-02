@@ -561,6 +561,7 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     List<String> absentUnitMembers = const [],
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
+    Map<String, BepPerformanceAnswer> academicPerformance = const {},
   }) async {
     this.studentId = studentId;
     this.teacherIds = teacherIds;
@@ -603,6 +604,7 @@ class _MeetingsNotifier extends BepMeetingsNotifier {
     List<String> absentUnitMembers = const [],
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
+    Map<String, BepPerformanceAnswer> academicPerformance = const {},
   }) async {
     updatedMeetingId = meetingId;
     this.studentId = studentId;

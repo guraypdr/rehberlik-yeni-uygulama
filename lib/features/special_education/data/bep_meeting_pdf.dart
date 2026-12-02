@@ -214,6 +214,8 @@ class BepMeetingPdf {
               if (meeting.agendaItems[i] == bepFamilyNotificationAgendaItem &&
                   meeting.familyNotificationPlans.isNotEmpty)
                 _familyNotificationTable(meeting.familyNotificationPlans),
+              if (meeting.agendaItems[i] == bepAcademicPerformanceAgendaItem)
+                _academicPerformanceTable(meeting.academicPerformance),
             ],
           pw.SizedBox(height: 20),
           _sectionTitle('KATILIMCILAR VE İMZALAR'),
@@ -349,6 +351,64 @@ class BepMeetingPdf {
       ],
     ),
   );
+
+  /// Eğitsel performans değerlendirme tablosu (kriter / örnek / cevap).
+  static pw.Widget _academicPerformanceTable(
+    Map<String, BepPerformanceAnswer> answers,
+  ) {
+    pw.Widget cell(String text, {bool bold = false}) => pw.Padding(
+      padding: const pw.EdgeInsets.all(4),
+      child: pw.Text(
+        text,
+        style: pw.TextStyle(
+          fontSize: 8,
+          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        ),
+      ),
+    );
+    final sections = <String, List<BepPerformanceCriterion>>{};
+    for (final item in bepAcademicPerformanceCriteria) {
+      sections.putIfAbsent(item.section, () => []).add(item);
+    }
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(left: 26, bottom: 8, top: 6),
+      child: pw.Table(
+        border: pw.TableBorder.all(color: PdfColors.grey600, width: 0.5),
+        columnWidths: const {
+          0: pw.FlexColumnWidth(2.4),
+          1: pw.FlexColumnWidth(3),
+          2: pw.FlexColumnWidth(1.4),
+        },
+        children: [
+          pw.TableRow(
+            decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            children: [
+              cell('Değerlendirme kriteri', bold: true),
+              cell('Örnek performans ifadesi', bold: true),
+              cell('Cevap', bold: true),
+            ],
+          ),
+          for (final section in sections.entries) ...[
+            pw.TableRow(
+              decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+              children: [cell(section.key, bold: true), cell(''), cell('')],
+            ),
+            for (final criterion in section.value)
+              pw.TableRow(
+                children: [
+                  cell(criterion.criterion),
+                  cell(criterion.example),
+                  cell(
+                    (answers[criterion.key] ?? BepPerformanceAnswer.gorulenmedi)
+                        .label,
+                  ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 
   /// Aile bilgilendirme planı (sıklık / yol) tablosu.
   static pw.Widget _familyNotificationTable(

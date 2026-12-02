@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import '../../../core/database/app_database.dart';
 import '../domain/bep_meeting.dart';
@@ -26,6 +26,7 @@ class BepMeetingDao {
         m.absent_unit_members,
         m.next_meeting_date,
         m.family_notification_plans,
+        m.academic_performance,
         m.created_at,
         COALESCE(
           GROUP_CONCAT(t.name || ' ' || t.surname, '|||'),
@@ -56,6 +57,7 @@ class BepMeetingDao {
     List<String> absentUnitMembers = const [],
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
+    Map<String, BepPerformanceAnswer> academicPerformance = const {},
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -76,6 +78,9 @@ class BepMeetingDao {
         'next_meeting_date': nextMeetingDate,
         'family_notification_plans': jsonEncode(
           familyNotificationPlans.map((p) => p.toJson()).toList(),
+        ),
+        'academic_performance': jsonEncode(
+          _encodePerformance(academicPerformance),
         ),
         'created_at': DateTime.now().toIso8601String(),
       });
@@ -102,6 +107,7 @@ class BepMeetingDao {
     List<String> absentUnitMembers = const [],
     String? nextMeetingDate,
     List<BepFamilyNotificationPlan> familyNotificationPlans = const [],
+    Map<String, BepPerformanceAnswer> academicPerformance = const {},
   }) async {
     if (teacherIds.isEmpty) {
       throw ArgumentError('En az bir öğretmen toplantıya katılmalıdır.');
@@ -124,6 +130,9 @@ class BepMeetingDao {
           'next_meeting_date': nextMeetingDate,
           'family_notification_plans': jsonEncode(
             familyNotificationPlans.map((p) => p.toJson()).toList(),
+          ),
+          'academic_performance': jsonEncode(
+            _encodePerformance(academicPerformance),
           ),
         },
         where: 'id = ?',
@@ -193,6 +202,7 @@ class BepMeetingDao {
       absentUnitMembers: absentUnitMembers.cast<String>(),
       nextMeetingDate: _parseNullableText(row['next_meeting_date']),
       familyNotificationPlans: _parsePlans(row['family_notification_plans']),
+      academicPerformance: _parsePerformance(row['academic_performance']),
       createdAt: row['created_at']! as String,
     );
   }
@@ -200,6 +210,27 @@ class BepMeetingDao {
   static String? _parseNullableText(Object? value) {
     final text = (value as String?)?.trim();
     return (text == null || text.isEmpty) ? null : text;
+  }
+
+  static Map<String, Object?> _encodePerformance(
+    Map<String, BepPerformanceAnswer> value,
+  ) => {for (final e in value.entries) e.key: e.value.storageKey};
+
+  static Map<String, BepPerformanceAnswer> _parsePerformance(Object? value) {
+    if (value == null) return const {};
+    final raw = (value as String).trim();
+    if (raw.isEmpty) return const {};
+    try {
+      final map = jsonDecode(raw) as Map;
+      return map.map(
+        (k, v) => MapEntry(
+          k as String,
+          BepPerformanceAnswer.fromStorage(v as String),
+        ),
+      );
+    } on FormatException {
+      return const {};
+    }
   }
 
   static List<BepFamilyNotificationPlan> _parsePlans(Object? value) {

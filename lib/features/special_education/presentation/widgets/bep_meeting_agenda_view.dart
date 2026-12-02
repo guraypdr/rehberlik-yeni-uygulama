@@ -156,6 +156,18 @@ class BepMeetingAgendaView extends ConsumerWidget {
                       plans: meeting.familyNotificationPlans,
                     ),
                   ),
+                if (meeting.agendaItems[index] ==
+                    bepAcademicPerformanceAgendaItem)
+                  Padding(
+                    key: const Key('bep_agenda_academic_performance'),
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.lg,
+                      top: AppSpacing.sm,
+                    ),
+                    child: _PerformanceTable(
+                      answers: meeting.academicPerformance,
+                    ),
+                  ),
                 if (meeting.agendaItems[index] == bepSubjectNeedsAgendaItem &&
                     needs.isNotEmpty)
                   Padding(
@@ -183,6 +195,67 @@ String _formatDateText(String? value) {
   if (date == null) return value;
   return '${date.day.toString().padLeft(2, '0')}.'
       '${date.month.toString().padLeft(2, '0')}.${date.year}';
+}
+
+class _PerformanceTable extends StatelessWidget {
+  const _PerformanceTable({required this.answers});
+
+  final Map<String, BepPerformanceAnswer> answers;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final sections = <String, List<BepPerformanceCriterion>>{};
+    for (final item in bepAcademicPerformanceCriteria) {
+      sections.putIfAbsent(item.section, () => []).add(item);
+    }
+    Widget cell(String text, {bool bold = false}) => Padding(
+      padding: const EdgeInsets.all(5),
+      child: Text(
+        text,
+        style: textTheme.bodySmall?.copyWith(
+          fontWeight: bold ? FontWeight.w600 : FontWeight.normal,
+        ),
+      ),
+    );
+    return SingleChildScrollView(
+      child: Table(
+        border: TableBorder.all(color: Theme.of(context).dividerColor),
+        columnWidths: const {
+          0: FlexColumnWidth(2.4),
+          1: FlexColumnWidth(3),
+          2: FlexColumnWidth(1.4),
+        },
+        children: [
+          TableRow(
+            decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+            children: [
+              cell('Değerlendirme kriteri', bold: true),
+              cell('Örnek performans ifadesi', bold: true),
+              cell('Cevap', bold: true),
+            ],
+          ),
+          for (final section in sections.entries) ...[
+            TableRow(
+              decoration: const BoxDecoration(color: Color(0xFFE2E8F0)),
+              children: [cell(section.key, bold: true), cell(''), cell('')],
+            ),
+            for (final criterion in section.value)
+              TableRow(
+                children: [
+                  cell(criterion.criterion),
+                  cell(criterion.example),
+                  cell(
+                    (answers[criterion.key] ?? BepPerformanceAnswer.gorulenmedi)
+                        .label,
+                  ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _FamilyPlanTable extends StatelessWidget {
